@@ -1319,4 +1319,8 @@ export const es: Record<string, string> = {
   "Si tu as déjà acheté l’app, ton accès reste inclus.": "Si ya compraste la app, mantienes el acceso completo.",
   "Statistiques anonymes": "Estadísticas anónimas",
   "Aide à améliorer l’app. Jamais le contenu de tes rêves ni tes émotions.": "Ayuda a mejorar la app. Nunca el contenido de tus sueños ni tus emociones.",
+  "ouverte": "abierta",
+  "en cours": "en curso",
+  "fermée": "cerrada",
+  "Porte {n}, {name} : {state}": "Puerta {n}, {name}: {state}",
 };
