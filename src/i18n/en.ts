@@ -1318,4 +1318,8 @@ export const en: Record<string, string> = {
   "Actif": "Active",
   "✦ Avec le Premium, Oni lit chacun de tes rêves tout de suite ›": "✦ With Premium, Oni reads every dream right away ›",
   "Sur tous tes appareils, avec le même compte.": "On all your devices, with the same account.",
+  "ouverte": "open",
+  "en cours": "in progress",
+  "fermée": "closed",
+  "Porte {n}, {name} : {state}": "Door {n}, {name}: {state}",
 };

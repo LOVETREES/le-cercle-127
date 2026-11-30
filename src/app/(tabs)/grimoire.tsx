@@ -86,32 +86,49 @@ function Arch() {
 }
 
 /* ---------- Carte des portes : les 7 Sœurs ---------- */
+// Comme sur le site : chaque Sœur apparaît en transparence, plus nette à mesure que sa porte s'ouvre.
+const FACE_OPACITY = { ouverte: 0.72, encours: 1, fermee: 0.25 } as const;
+const SISTER_IMG = Object.fromEntries(SISTERS.map((s) => [s.slug, s.image])) as Record<string, number>;
 function DoorMap({ doors, onOpen }: { doors: Door[]; onOpen: (d: Door) => void }) {
-  const cx = 160, cy = 150, r = 112;
+  const cx = 160, cy = 150, r = 112, W = 320, H = 300, F = 20;
   const pts = doors.map((_, i) => {
     const a = -Math.PI / 2 + (i * 2 * Math.PI) / 7;
     return [cx + r * Math.cos(a), cy + r * Math.sin(a)];
   });
-  const fill = { ouverte: '#e9cf8d', encours: '#3b2f72', fermee: '#26263a' } as const;
   const stroke = { ouverte: '#f6e2a8', encours: VIOLET2, fermee: '#4a4a63' } as const;
-  const ink = { ouverte: '#3a2a10', encours: colors.text, fermee: '#7d7c95' } as const;
+  const ink = { ouverte: GOLD2, encours: GOLD2, fermee: '#7d7c95' } as const;
+  const label = { ouverte: t('ouverte'), encours: t('en cours'), fermee: t('fermée') } as const;
   return (
-    <Svg width="100%" height={260} viewBox="0 0 320 300">
-      <Circle cx={cx} cy={cy} r={r} fill="none" stroke={colors.gold} strokeOpacity={0.45} strokeWidth={1.2} />
-      <Circle cx={cx} cy={cy} r={r - 34} fill="none" stroke={colors.gold} strokeOpacity={0.2} strokeDasharray="2 5" />
-      {pts.map((p, i) => {
-        const q = pts[(i + 3) % 7];
-        return <Line key={`s${i}`} x1={p[0]} y1={p[1]} x2={q[0]} y2={q[1]} stroke={colors.gold} strokeOpacity={0.16} />;
-      })}
-      <Path d={`M${cx - 22} ${cy + 34}V${cy - 6}a22 22 0 0 1 44 0V${cy + 34}z`} fill="none" stroke={colors.gold} strokeOpacity={0.6} strokeWidth={1.4} />
-      <Path d={`M${cx - 30} ${cy + 34}h60`} stroke={colors.gold} strokeOpacity={0.6} strokeWidth={1.4} />
+    <View style={st.map}>
+      <Svg width="100%" height="100%" viewBox={`0 0 ${W} ${H}`} style={StyleSheet.absoluteFill}>
+        <Circle cx={cx} cy={cy} r={r} fill="none" stroke={colors.gold} strokeOpacity={0.45} strokeWidth={1.2} />
+        <Circle cx={cx} cy={cy} r={r - 34} fill="none" stroke={colors.gold} strokeOpacity={0.2} strokeDasharray="2 5" />
+        {pts.map((p, i) => {
+          const q = pts[(i + 3) % 7];
+          return <Line key={`s${i}`} x1={p[0]} y1={p[1]} x2={q[0]} y2={q[1]} stroke={colors.gold} strokeOpacity={0.16} />;
+        })}
+        <Path d={`M${cx - 22} ${cy + 34}V${cy - 6}a22 22 0 0 1 44 0V${cy + 34}z`} fill="none" stroke={colors.gold} strokeOpacity={0.6} strokeWidth={1.4} />
+        <Path d={`M${cx - 30} ${cy + 34}h60`} stroke={colors.gold} strokeOpacity={0.6} strokeWidth={1.4} />
+        {doors.map((d, i) => (
+          <G key={d.key}>
+            <Circle cx={pts[i][0]} cy={pts[i][1]} r={22} fill="#120f24" stroke={stroke[d.state]} strokeWidth={2} />
+            <SvgText x={pts[i][0]} y={pts[i][1] + 38} textAnchor="middle" fontSize={12} fontFamily={fonts.title} fill={ink[d.state]}>{d.name}</SvgText>
+          </G>
+        ))}
+      </Svg>
       {doors.map((d, i) => (
-        <G key={d.key} onPress={() => onOpen(d)}>
-          <Circle cx={pts[i][0]} cy={pts[i][1]} r={22} fill={fill[d.state]} stroke={stroke[d.state]} strokeWidth={2} />
-          <SvgText x={pts[i][0]} y={pts[i][1] + 5} textAnchor="middle" fontSize={14} fontFamily={fonts.title} fill={ink[d.state]}>{d.num}</SvgText>
-        </G>
+        <Pressable
+          key={d.key}
+          onPress={() => onOpen(d)}
+          accessibilityRole="link"
+          accessibilityLabel={t('Porte {n}, {name} : {state}', { n: d.num, name: d.name, state: label[d.state] })}
+          hitSlop={6}
+          style={[st.face, { left: `${((pts[i][0] - F) / W) * 100}%`, top: `${((pts[i][1] - F) / H) * 100}%`, width: `${((2 * F) / W) * 100}%` }]}
+        >
+          {SISTER_IMG[d.key] ? <Image source={SISTER_IMG[d.key]} style={[st.faceImg, { opacity: FACE_OPACITY[d.state] }]} resizeMode="cover" accessible={false} /> : null}
+        </Pressable>
       ))}
-    </Svg>
+    </View>
   );
 }
 
@@ -579,6 +596,9 @@ const st = StyleSheet.create({
   legendItem: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   legendDot: { width: 10, height: 10, borderRadius: 5, borderColor: '#6d6c85' },
   legendT: { fontFamily: fonts.body, fontSize: 12, color: colors.muted },
+  map: { width: '100%', maxWidth: 330, aspectRatio: 320 / 300, alignSelf: 'center' },
+  face: { position: 'absolute', aspectRatio: 1, borderRadius: 999, overflow: 'hidden' },
+  faceImg: { width: '100%', height: '100%' },
   hint: { fontFamily: fonts.body, fontSize: 12, color: colors.muted, textAlign: 'center' },
   dream: { flexDirection: 'row', gap: space.ms, padding: 10, borderRadius: radius.md, borderWidth: 1, borderColor: 'rgba(255,255,255,0.06)', backgroundColor: 'rgba(255,255,255,0.02)' },
   thumb: { width: 84, height: 84, borderRadius: 10, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' },
