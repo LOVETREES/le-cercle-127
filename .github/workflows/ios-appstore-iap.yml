@@ -1,0 +1,32 @@
+name: iOS – achats intégrés (App Store Connect)
+# Crée ou complète les abonnements Cercle Premium (premium_mensuel, premium_annuel + essai de 7 jours)
+# et la Perle d'Oni (perle_oni, perle_oni_bienvenue) sur l'App Store, par l'API App Store Connect.
+# Relançable sans risque : ce qui existe déjà n'est pas modifié.
+# Secrets requis (Settings > Secrets and variables > Actions) : ASC_KEY_ID, ASC_ISSUER_ID, ASC_PRIVATE_KEY
+# (clé API App Store Connect, rôle « Gestionnaire d'apps » ou « Admin » ; ASC_PRIVATE_KEY = contenu du fichier .p8).
+# Déclenchement : bouton « Run workflow » ou un envoi dont le message contient [appstore-iap].
+on:
+  workflow_dispatch:
+  push:
+
+jobs:
+  iap:
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[appstore-iap]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+      ASC_PRIVATE_KEY: ${{ secrets.ASC_PRIVATE_KEY }}
+    steps:
+      - name: Vérifier les secrets
+        run: |
+          for v in ASC_KEY_ID ASC_ISSUER_ID ASC_PRIVATE_KEY; do
+            [ -n "${!v}" ] || { echo "::error::Secret $v absent."; exit 1; }
+          done
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Créer les achats intégrés
+        run: node scripts/appstore-iap.js
