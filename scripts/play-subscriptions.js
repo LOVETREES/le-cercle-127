@@ -5,7 +5,6 @@
 const crypto = require('crypto');
 const PKG = 'com.lecercle127.app';
 const API = `https://androidpublisher.googleapis.com/androidpublisher/v3/applications/${PKG}`;
-const RV = 'regionsVersion.version=2022/02';
 const k = JSON.parse(process.env.GSA || '{}');
 const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url');
 
@@ -35,6 +34,8 @@ const LISTING = (title) => [{ languageCode: 'fr-FR', title, benefits: ['Oni lit 
     const regions = Object.values(conv.x.convertedRegionPrices || {});
     const regionalConfigs = regions.map((r) => ({ regionCode: r.regionCode, newSubscriberAvailability: true, price: r.price }));
     const other = conv.x.convertedOtherRegionsPrice;
+    // La version de la liste des pays doit être celle qui a servi à convertir les prix.
+    const RV = 'regionsVersion.version=' + encodeURIComponent((conv.x.regionVersion && conv.x.regionVersion.version) || '2022/02');
     console.log(`${p.productId} : ${regions.length} pays`);
 
     const got = await call('GET', `/subscriptions/${p.productId}`, null, 'lecture');
