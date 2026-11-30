@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Le Cercle 127 — App web (PWA)
  * Description: Sert l'application Le Cercle 127 exportée pour le web à l'adresse /app/ : installable sur l'écran d'accueil (manifeste, icônes, service worker), même compte que l'app des stores. Les fichiers versionnés sont mis en cache longtemps ; la page de l'app ne l'est jamais (ni par le navigateur ni par Jetpack Boost). Désactiver l'extension libère /app/.
- * Version: 1.0.1
+ * Version: 1.0.2
  * Author: Le Cercle 127
  */
 if (!defined('ABSPATH')) { exit; }
