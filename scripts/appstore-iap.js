@@ -7,6 +7,8 @@
 // Sans effet sur ce qui existe déjà : relançable sans risque.
 // Usage : ASC_KEY_ID=… ASC_ISSUER_ID=… ASC_PRIVATE_KEY="$(cat AuthKey_XXXX.p8)" node scripts/appstore-iap.js
 const crypto = require('crypto');
+const fs = require('fs');
+const path = require('path');
 
 const APP_ID = '6831616780'; // eas.json → submit.production.ios.ascAppId
 const API = 'https://api.appstoreconnect.apple.com';
@@ -69,6 +71,32 @@ async function all(path, what) {
 }
 const rel = (type, id) => ({ data: { type, id } });
 const terrOf = (o) => o.relationships && o.relationships.territory && o.relationships.territory.data && o.relationships.territory.data.id;
+
+/**
+ * Capture d'écran de révision (assets/store/review/<productId>.png, faite par scripts/appstore-review-shots.cjs) :
+ * réservation, envoi des morceaux aux adresses données par Apple, puis validation avec la somme MD5.
+ */
+async function ensureReviewShot(kind, productId, id) {
+  const cfg = kind === 'sub'
+    ? { get: `/v1/subscriptions/${id}/appStoreReviewScreenshot`, type: 'subscriptionAppStoreReviewScreenshots', rel: { subscription: rel('subscriptions', id) } }
+    : { get: `/v2/inAppPurchases/${id}/appStoreReviewScreenshot`, type: 'inAppPurchaseAppStoreReviewScreenshots', rel: { inAppPurchaseV2: rel('inAppPurchases', id) } };
+  const existing = await call('GET', cfg.get, null, 'capture existante').catch(() => ({}));
+  const st = existing.data && existing.data.attributes && existing.data.attributes.assetDeliveryState;
+  if (existing.data && (!st || st.state !== 'FAILED')) { console.log(`${productId} : capture de révision déjà en place`); return; }
+  if (existing.data) await call('DELETE', `/v1/${cfg.type}/${existing.data.id}`, null, 'suppression de la capture en échec');
+
+  const file = path.join(__dirname, '..', 'assets/store/review', productId + '.png');
+  if (!fs.existsSync(file)) { console.log(`${productId} : pas de capture (${path.relative(process.cwd(), file)} absent)`); return; }
+  const bytes = fs.readFileSync(file);
+  const res = (await call('POST', `/v1/${cfg.type}`, { data: { type: cfg.type, attributes: { fileName: productId + '.png', fileSize: bytes.length }, relationships: cfg.rel } }, 'réservation de la capture')).data;
+  for (const op of res.attributes.uploadOperations || []) {
+    const headers = Object.fromEntries((op.requestHeaders || []).map((h) => [h.name, h.value]));
+    const r = await fetch(op.url, { method: op.method, headers, body: bytes.subarray(op.offset, op.offset + op.length) });
+    if (!r.ok) throw new Error(`${productId} : envoi de la capture refusé (${r.status})`);
+  }
+  await call('PATCH', `/v1/${cfg.type}/${res.id}`, { data: { type: cfg.type, id: res.id, attributes: { uploaded: true, sourceFileChecksum: crypto.createHash('md5').update(bytes).digest('hex') } } }, 'validation de la capture');
+  console.log(`${productId} : capture de révision envoyée`);
+}
 
 async function territories() {
   const { data } = await all('/v1/territories?limit=200', 'liste des pays');
@@ -142,6 +170,7 @@ async function ensureSubscription(groupId, s, allTerritories) {
     }
     console.log(`${s.productId} : essai gratuit de 7 jours — ${n} pays ajoutés, ${done.size} déjà en place`);
   }
+  await ensureReviewShot('sub', s.productId, id);
 }
 
 /* ---------- Perle d'Oni (consommables) ---------- */
@@ -197,6 +226,7 @@ async function ensurePerle(p, allTerritories) {
     }, 'prix de ' + p.productId);
     console.log(`${p.productId} : prix ${p.price} € (converti par Apple pour les autres pays)`);
   } else console.log(`${p.productId} : prix déjà en place`);
+  await ensureReviewShot('iap', p.productId, id);
 }
 
 (async () => {
@@ -210,5 +240,5 @@ async function ensurePerle(p, allTerritories) {
   await removeObsolete();
   for (const p of PERLES) await ensurePerle(p, allTerritories);
 
-  console.log('TERMINÉ. Reste à ajouter à la main, pour chaque produit, la capture d’écran de révision (App Store Connect).');
+  console.log('TERMINÉ : achats intégrés complets (textes, prix, pays, captures de révision).');
 })().catch((e) => { console.error('ÉCHEC : ' + e.message); process.exit(1); });
