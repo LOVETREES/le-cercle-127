@@ -160,7 +160,7 @@
     host.innerHTML = '';
     host.appendChild(el('p', 'c127d-eyebrow', '✦ TERRA · LECTURE DÉTAILLÉE DE TA MAIN'));
     host.appendChild(el('h2', 'c127d-h2', 'Ta main, lue comme un horoscope'));
-    host.appendChild(el('p', 'c127d-lead', 'Une photo de ta paume, et Terra te remet une lecture complète : cœur, tête, vie, destin, monts, et ce que ta main t’invite à vivre ce mois-ci. Refais-la au fil des mois pour voir tes lignes évoluer.'));
+    host.appendChild(el('p', 'c127d-lead', 'Une photo de ta paume, et Terra te remet une lecture complète : cœur, tête, vie, destin, monts, et ce que ta main t’invite à regarder ce mois-ci, comme une piste de réflexion. Refais-la au fil des mois pour voir tes lignes évoluer.'));
     if (html) host.appendChild(el('div', 'c127d-note', html));
   }
 

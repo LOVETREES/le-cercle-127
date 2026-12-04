@@ -582,7 +582,7 @@ final class C127_Pont_F127 {
                 'frequency' => $freq,
                 'dream_excerpt' => mb_substr(sanitize_textarea_field((string) ($p['excerpt'] ?? '')), 0, 1200),
                 'feeling' => mb_substr(sanitize_text_field((string) ($p['feeling'] ?? '')), 0, 120),
-                'request' => 'Relier ces motifs récurrents entre eux et à la vie éveillée, sans imposer de vérité. Tutoyer.',
+                'request' => 'Repérer la répétition de ces motifs et leurs liens avec la vie éveillée, sans les interpréter : l’interprétation des rêves relève d’Oni. Sans imposer de vérité. Tutoyer.',
             ];
         } elseif ('naia-apaisement' === $kind) {
             $key = sanitize_key((string) ($p['emotion'] ?? ''));
