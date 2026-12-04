@@ -29,7 +29,7 @@
     vis.classList.add('c127-mudra');
     vis.removeAttribute('aria-hidden');
     vis.innerHTML = '<img src="' + UP + m.img + '-300x300.png" srcset="' + UP + m.img + '-300x300.png 300w, ' + UP + m.img + '-768x768.png 768w" sizes="260px" width="300" height="300" loading="lazy" alt="Illustration du geste ' + short + '">' +
-      '<p class="c127-mudra__how"><strong>Comment faire :</strong> ' + m.how + '</p>';
+      '<p class="c127-mudra__how"><strong>Comment faire :</strong> ' + m.how + ' Adapte le geste à ton corps. Arrête-toi si tu ressens une gêne : le geste est une invitation, pas une obligation.</p>';
   }
 
   /* ---------- Schéma de la main : la ligne travaillée s'allume ---------- */

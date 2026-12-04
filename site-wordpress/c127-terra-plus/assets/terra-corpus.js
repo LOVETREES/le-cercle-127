@@ -93,9 +93,9 @@
         theme: 'direction',
         name: 'la ligne de destinée',
         length: {
-          courte: 'Ta ligne de destinée est brève : Terra y lit une direction qui se construit par étapes, au fil de tes propres choix.',
-          moyenne: 'Ta ligne de destinée monte à mi-paume : une direction qui se précise à mesure que tu avances.',
-          longue: 'Ta ligne de destinée remonte loin vers le majeur : on y lit un fil conducteur, une vocation qui t’accompagne depuis longtemps.'
+          courte: 'Ta ligne dite « de destinée » est courte. Dans la tradition, elle parle d’une direction qui se construit par étapes, au fil de tes choix.',
+          moyenne: 'Ta ligne dite « de destinée » monte à mi-paume. Dans la tradition, elle évoque une direction qui se précise à mesure qu’on avance.',
+          longue: 'Ta ligne dite « de destinée » remonte loin vers le majeur. Dans la tradition, elle se lit comme une tendance à revenir vers ce qui compte pour toi. C’est une piste à regarder, pas une prédiction.'
         },
         aspect: {
           fine: 'Discrète, elle rappelle que ton chemin n’a pas besoin d’être spectaculaire pour être le tien.',

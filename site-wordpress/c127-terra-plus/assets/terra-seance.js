@@ -192,7 +192,7 @@
     pinky: { long: 'Ton auriculaire est long : aisance avec les mots, sens du contact (Mercure).', moyen: '', court: 'Ton auriculaire est plutôt court : tu t’exprimes mieux par les actes que par les discours.' }
   };
   var FATE = {
-    nette: 'Une ligne du destin nette, qui monte vers le majeur : tu as un sens de la direction, une vocation qui te tient.',
+    nette: 'Une ligne dite « du destin » nette, qui monte vers le majeur : dans la tradition, elle évoque un sens de la direction qui tient dans le temps.',
     legere: 'Une ligne du destin légère ou faite de morceaux : ton chemin se construit par étapes, au gré des rencontres. Plus de liberté qu’un destin tout tracé.',
     absente: 'Pas de ligne du destin visible : c’est très courant. Elle dit une vie que tu inventes au jour le jour, sans scénario imposé.'
   };
