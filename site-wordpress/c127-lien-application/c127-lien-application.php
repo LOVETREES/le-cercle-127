@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Cercle 127 - Lien vers l'application
  * Description: Ajoute un bloc « L'application Le Cercle 127 » sur l'accueil (Android + iPhone) et un lien « Application » dans le pied de page de toutes les pages. Présentation seule : aucune donnée, URL ou page modifiée. Désactiver l'extension annule tout.
- * Version: 1.3.1
+ * Version: 1.3.2
  * Author: Le Cercle 127
  * License: GPL-2.0-or-later
  */
@@ -11,9 +11,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-// Passer à true dès que l'application est publiée sur l'App Store (après l'accord d'Apple).
+// true : l'application est publiée sur l'App Store (le lien TestFlight n'est plus affiché).
 if ( ! defined( 'C127_IOS_LIVE' ) ) {
-	define( 'C127_IOS_LIVE', false );
+	define( 'C127_IOS_LIVE', true );
 }
 // Lien public TestFlight (version de test iPhone), à remplir en attendant l'App Store.
 if ( ! defined( 'C127_IOS_TESTFLIGHT_URL' ) ) {
