@@ -1,17 +1,17 @@
-name: iOS – construction et envoi à TestFlight
+name: iOS Accueil et Terra – TestFlight uniquement
 
 # Construit l'app iPhone sur un Mac de GitHub (gratuit pour un dépôt public),
 # avec les certificats gardés par Expo, puis l'envoie à App Store Connect.
-# Déclenchement : bouton « Run workflow » (onglet Actions, une fois sur main)
-# ou un envoi dont le message contient [ios-build].
+# Envoi autorisé, isolé sur cette branche de test.
 on:
-  workflow_dispatch:
   push:
+    branches: [test/testflight-accueil-terra-20261214]
+permissions:
+  contents: read
 
 jobs:
   ios:
-    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[ios-build]')
-    # File d'attente au niveau du travail : un envoi sans [ios-build] n'annule plus une construction en attente.
+    if: github.repository == 'LOVETREES/le-cercle-127'
     concurrency:
       group: ios-build
       cancel-in-progress: false
@@ -47,6 +47,7 @@ jobs:
       - name: Dépendances
         run: |
           npm ci
+          npx tsc --noEmit
           which pod || brew install cocoapods
           which fastlane || brew install fastlane
 
@@ -54,13 +55,8 @@ jobs:
         run: npx --yes eas-cli@latest build --platform ios --profile production --local --non-interactive --output "$RUNNER_TEMP/LeCercle127.ipa"
 
       - name: Envoyer à App Store Connect (TestFlight)
-        run: npx --yes eas-cli@latest submit --platform ios --profile production --path "$RUNNER_TEMP/LeCercle127.ipa" --non-interactive
+        run: |
+          test -s "$RUNNER_TEMP/LeCercle127.ipa"
+          npx --yes eas-cli@latest submit --platform ios --profile production --path "$RUNNER_TEMP/LeCercle127.ipa" --non-interactive
 
-      - name: Garder le fichier si l'envoi a échoué
-        if: failure()
-        uses: actions/upload-artifact@v4
-        with:
-          name: LeCercle127-ipa
-          path: ${{ runner.temp }}/LeCercle127.ipa
-          if-no-files-found: ignore
-          retention-days: 3
+
