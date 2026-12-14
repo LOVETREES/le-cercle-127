@@ -20,6 +20,10 @@
         "buildType": "app-bundle"
       },
       "autoIncrement": true
+    },
+    "camera-compile": {
+      "extends": "production",
+      "autoIncrement": false
     }
   },
   "submit": {

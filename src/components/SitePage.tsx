@@ -1,3 +1,4 @@
+import * as ImagePicker from 'expo-image-picker';
 import { router } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import { createElement, useEffect, useRef, useState, type ComponentType, type Ref } from 'react';
@@ -63,6 +64,35 @@ function SitePageContent({ path }: { path: string }) {
   const [reloadKey, setReloadKey] = useState(0);
   const [palmSaved, setPalmSaved] = useState(false);
   const url = siteUrl(path);
+  const isIOSTerra = Platform.OS === 'ios' && new URL(url).pathname.replace(/\/+$/, '') === '/terra-gardienne-de-lancrage';
+  const [cameraAuthorized, setCameraAuthorized] = useState<boolean | null>(null);
+  const [cameraNotice, setCameraNotice] = useState('');
+  const askingCamera = useRef(false);
+
+  useEffect(() => {
+    if (!isIOSTerra) return;
+    let active = true;
+    ImagePicker.getCameraPermissionsAsync().then(
+      result => { if (active) setCameraAuthorized(result.granted); },
+      () => { if (active) setCameraAuthorized(false); },
+    );
+    return () => { active = false; };
+  }, [isIOSTerra]);
+
+  const authorizeTerraCamera = async () => {
+    if (askingCamera.current) return;
+    askingCamera.current = true;
+    setCameraNotice('');
+    try {
+      const result = await ImagePicker.requestCameraPermissionsAsync();
+      setCameraAuthorized(result.granted);
+      if (!result.granted) setCameraNotice(t('Autorise l’appareil photo dans les réglages de l’iPhone, ou importe une photo dans l’atelier.'));
+    } catch {
+      setCameraNotice(t('L’autorisation de l’appareil photo n’a pas pu être demandée. Tu peux importer une photo dans l’atelier.'));
+    } finally {
+      askingCamera.current = false;
+    }
+  };
 
   useEffect(() => {
     if (!loading || Platform.OS === 'web') return;
@@ -152,6 +182,12 @@ function SitePageContent({ path }: { path: string }) {
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.night }}>
+      {isIOSTerra && cameraAuthorized === false && (
+        <View style={{ padding: space.sm, gap: space.sm }}>
+          <OutlineButton label={t('Autoriser l’appareil photo')} onPress={authorizeTerraCamera} />
+          {cameraNotice ? <Text style={st.msg} accessibilityLiveRegion="polite">{cameraNotice}</Text> : null}
+        </View>
+      )}
       {html && <WebView
         ref={ref}
         source={{ html: html.content, baseUrl: html.baseUrl }}

@@ -109,7 +109,21 @@ export default function LectureMain() {
 
   const pick = async (camera: boolean) => {
     setNotice(null);
-    if (Platform.OS === 'ios') { setWebPicker(camera ? 'camera' : 'gallery'); return; }
+    if (Platform.OS === 'ios') {
+      if (!camera) { setWebPicker('gallery'); return; }
+      // Faire afficher la demande système avant d'ouvrir la caméra web.
+      try {
+        const cam = await ImagePicker.requestCameraPermissionsAsync();
+        if (!cam.granted) {
+          setNotice({ tone: 'error', text: t('Autorise l’appareil photo dans les réglages de l’iPhone, ou utilise « Choisir une photo ».') });
+          return;
+        }
+        setWebPicker('camera');
+      } catch {
+        setNotice({ tone: 'error', text: t('L’autorisation de l’appareil photo n’a pas pu être demandée. Utilise « Choisir une photo ».') });
+      }
+      return;
+    }
     if (camera) {
       const cam = await ImagePicker.requestCameraPermissionsAsync();
       if (!cam.granted) {
