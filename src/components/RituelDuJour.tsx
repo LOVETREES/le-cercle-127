@@ -18,7 +18,7 @@ const portrait = (slug: string) => SISTERS.find((x) => x.slug === slug)?.image a
 const EMPTY: RitualToday = { carte: false, emotion: false, main: false, count: 0, streak: 0 };
 
 /** Trois gestes du jour : une carte (Oracle), une émotion (Naïa), la main (Terra). */
-export function RituelDuJour({ refreshKey = 0, onEmotion }: { refreshKey?: number; onEmotion?: () => void }) {
+export function RituelDuJour({ refreshKey = 0, onEmotion, summaryOnly = false }: { refreshKey?: number; onEmotion?: () => void; summaryOnly?: boolean }) {
   const [state, setState] = useState<RitualToday>(EMPTY);
   const [bar] = useState(() => new Animated.Value(0));
   const [evening, setEvening] = useState('');
@@ -82,7 +82,7 @@ export function RituelDuJour({ refreshKey = 0, onEmotion }: { refreshKey?: numbe
           {state.count} / 3{state.streak > 1 ? ` · 🔥 ${t('{n} jours', { n: state.streak })}` : ''}
         </Text>
       </View>
-      <View style={st.row}>
+      {!summaryOnly && <View style={st.row}>
         {gestes.map((g) => (
           <Pressable
             key={g.key}
@@ -97,7 +97,7 @@ export function RituelDuJour({ refreshKey = 0, onEmotion }: { refreshKey?: numbe
             <Text style={st.gSub}>{t(g.sub)}</Text>
           </Pressable>
         ))}
-      </View>
+      </View>}
       <View style={st.track}>
         <Animated.View style={[st.fill, { width: bar.interpolate({ inputRange: [0, 1], outputRange: ['0%', '100%'] }) }]} />
       </View>

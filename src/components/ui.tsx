@@ -9,6 +9,7 @@ import {
   Text,
   TextInput,
   View,
+  type ImageSourcePropType,
   type StyleProp,
   type TextInputProps,
   type ViewStyle,
@@ -21,7 +22,7 @@ import { useSession } from '../lib/session';
 import { t } from '../i18n';
 
 /** En-tête repris du site mobile : logo, « Le Cercle 127 », boutons paramètres et menu. */
-export function AppHeader() {
+export function AppHeader({ logo }: { logo?: ImageSourcePropType } = {}) {
   const { isDemo } = useSession();
   return (
     <View style={s.header}>
@@ -31,7 +32,7 @@ export function AppHeader() {
         accessibilityLabel="Accueil"
         onPress={() => router.navigate('/')}
       >
-        <Image source={IMAGES.logo} style={s.logo} />
+        <Image source={logo ?? IMAGES.logo} style={s.logo} resizeMode={logo ? 'contain' : undefined} />
         <View>
           <Text style={s.brandText} numberOfLines={1}>Le Cercle 127</Text>
           {isDemo && <Text style={{ fontFamily: fonts.body, fontSize: textSize.xs, color: colors.gold }}>{t('Démonstration locale')}</Text>}

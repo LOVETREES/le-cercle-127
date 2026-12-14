@@ -1,0 +1,40 @@
+name: iOS Portail – compilation seule
+on:
+  push:
+    branches: [test/portail-ios-20261214]
+permissions:
+  contents: read
+jobs:
+  compile:
+    if: github.repository == 'LOVETREES/le-cercle-127'
+    runs-on: macos-26
+    timeout-minutes: 90
+    env:
+      EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+      LANG: en_US.UTF-8
+      LC_ALL: en_US.UTF-8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Vérifier l’accès de compilation existant
+        run: test -n "$EXPO_TOKEN"
+      - name: Choisir Xcode
+        run: |
+          X=$(for x in /Applications/Xcode*.app; do echo "$x $(defaults read "$x/Contents/Info" CFBundleShortVersionString 2>/dev/null)"; done | sort -V -k2 | tail -1 | cut -d' ' -f1)
+          sudo xcode-select -s "$X/Contents/Developer"
+          xcodebuild -version
+      - name: Vérifier les sources
+        run: |
+          npm ci
+          npx tsc --noEmit
+          npx expo lint
+      - name: Compiler l’app iPhone, sans envoi
+        run: |
+          which pod || brew install cocoapods
+          which fastlane || brew install fastlane
+          npx --yes eas-cli@latest build --platform ios --profile camera-compile --local --non-interactive --output "$RUNNER_TEMP/LeCercle127.ipa"
+          test -s "$RUNNER_TEMP/LeCercle127.ipa"
+          echo "Compilation iOS terminée. Aucun envoi vers TestFlight ou l’App Store."
