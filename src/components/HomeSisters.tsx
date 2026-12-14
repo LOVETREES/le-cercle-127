@@ -253,7 +253,7 @@ const LINES = [
   { name: 'Vie', color: '#7fc28f' },
 ];
 
-export function TerraCard() {
+export function TerraCard({ compact = false }: { compact?: boolean } = {}) {
   const [last, setLast] = useState<PalmReading | undefined>();
   useFocusEffect(
     useCallback(() => {
@@ -270,39 +270,43 @@ export function TerraCard() {
   const doneToday = !!last && dayKey(new Date(last.at)) === dayKey(new Date());
 
   return (
-    <Pressable
-      style={[st.card, { borderColor: tint(TERRA, 0.35) }]}
-      onPress={() => (doneToday ? router.push({ pathname: '/mes-lectures', params: { tab: 'main' } }) : openSister('/terra-gardienne-de-lancrage/', 'Terra'))}
-      accessibilityRole="link"
-      accessibilityLabel={doneToday ? t('Terra : revoir la lecture de ma main du jour') : t('Terra : lire les lignes de ma main')}
-    >
-      <Text style={[st.kicker, { color: TERRA }]}>{t('TERRA · VOTRE MAIN DU JOUR')}</Text>
-      <View style={st.handVisual} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-        <Image source={require('../../assets/images/terra-main.webp')} style={st.handPhoto} resizeMode="cover" accessible={false} />
-        <View style={st.handLegend}>
-          {LINES.map((l) => <Text key={l.name} style={[st.handLegendText, { color: l.color }]}>● {t(l.name)}</Text>)}
+    <View style={[st.card, { borderColor: tint(TERRA, 0.35) }]}>
+      {compact ? (
+        <View style={st.terraHeading}>
+          <Image source={require('../../assets/images/dreamer-icons/main.webp')} style={st.terraIcon} resizeMode="contain" accessible={false} />
+          <View style={st.terraHeadingCopy}>
+            <Text style={[st.kicker, { color: TERRA }]}>Terra</Text>
+            <Text style={st.title} accessibilityRole="header">{t('Lecture de la main')}</Text>
+          </View>
         </View>
-      </View>
-      <View style={{ gap: space.xs }}>
-        {doneToday ? (
-          <>
-            <Text style={st.title}>{t('Ta main a parlé aujourd’hui')}</Text>
-            {last?.mantra ? <Text style={st.text} numberOfLines={2}>{last.mantra}</Text> : null}
-            <Text style={[st.link, { color: TERRA }]}>{t('Revoir ma lecture ›')}</Text>
-          </>
-        ) : (
-          <>
-            <Text style={st.title}>{t('Lire les lignes de ma main')}</Text>
-            <Text style={st.text}>{t('Une lecture par jour : un geste, un mantra, une question.')}</Text>
-          </>
-        )}
-        {FEATURES.palmDetailed ? (
-          <Pressable onPress={() => router.push('/lecture-main')} accessibilityRole="link" hitSlop={6}>
-            <Text style={[st.link, { color: TERRA }]}>{t('✦ Lecture détaillée sur photo ›')}</Text>
-          </Pressable>
-        ) : null}
-      </View>
-    </Pressable>
+      ) : (
+        <>
+          <Text style={[st.kicker, { color: TERRA }]}>{t('TERRA · VOTRE MAIN DU JOUR')}</Text>
+          <View style={st.handVisual} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+            <Image source={require('../../assets/images/terra-main.webp')} style={st.handPhoto} resizeMode="cover" accessible={false} />
+            <View style={st.handLegend}>
+              {LINES.map((l) => <Text key={l.name} style={[st.handLegendText, { color: l.color }]}>● {t(l.name)}</Text>)}
+            </View>
+          </View>
+        </>
+      )}
+      <Pressable
+        onPress={() => (doneToday ? router.push({ pathname: '/mes-lectures', params: { tab: 'main' } }) : openSister('/terra-gardienne-de-lancrage/', 'Terra'))}
+        accessibilityRole="link"
+        style={({ pressed }) => [st.terraAction, { borderColor: tint(TERRA, 0.45) }, pressed && { opacity: 0.8 }]}
+      >
+        <Text style={[st.link, { color: TERRA }]}>{doneToday ? t('Revoir ma lecture ›') : t('Lire les lignes de ma main')}</Text>
+        {(!compact || doneToday) && <Text style={st.text} numberOfLines={doneToday ? 2 : undefined}>
+          {doneToday ? (last?.mantra || t('Ta main a parlé aujourd’hui')) : t('Une lecture par jour : un geste, un mantra, une question.')}
+        </Text>}
+      </Pressable>
+      {FEATURES.palmDetailed ? (
+        <Pressable onPress={() => router.push('/lecture-main')} accessibilityRole="link"
+          style={({ pressed }) => [st.terraAction, { borderColor: tint(TERRA, 0.35) }, pressed && { opacity: 0.8 }]}>
+          <Text style={[st.link, { color: TERRA }]}>{t('✦ Lecture détaillée sur photo ›')}</Text>
+        </Pressable>
+      ) : null}
+    </View>
   );
 }
 
@@ -334,6 +338,10 @@ export function AstriaCard() {
 }
 
 const st = StyleSheet.create({
+  terraHeading: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
+  terraIcon: { width: 49, height: 49 },
+  terraHeadingCopy: { flex: 1, gap: 2 },
+  terraAction: { minHeight: 48, justifyContent: 'center', gap: space.xs, paddingVertical: 10, paddingHorizontal: 12, borderWidth: 1, borderRadius: radius.md },
   astria: { borderRadius: radius.lg, borderColor: tint(ASTRIA, 0.55), backgroundColor: '#15122a', gap: space.ms, shadowColor: ASTRIA, shadowOpacity: 0.18, shadowRadius: 18, shadowOffset: { width: 0, height: 6 } },
   astriaHead: { flexDirection: 'row', alignItems: 'center', gap: 14 },
   astriaHalo: { width: 68, height: 68, borderRadius: 34, borderWidth: 1.5, borderColor: ASTRIA, overflow: 'hidden', backgroundColor: colors.night },

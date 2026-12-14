@@ -1,7 +1,7 @@
-name: iOS Terra – compilation seule
+name: iOS Accueil et Terra – compilation seule
 on:
   push:
-    branches: [test/terra-camera-ios-20261214]
+    branches: [test/accueil-terra-ios-20261214]
 permissions:
   contents: read
 jobs:

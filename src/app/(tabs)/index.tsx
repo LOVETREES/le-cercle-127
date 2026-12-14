@@ -132,15 +132,22 @@ export default function Home() {
       <View style={st.hero}>
         <ImageBackground source={require('../../../assets/images/home-moon.webp')} style={st.heroImage} imageStyle={st.heroImageFill} resizeMode="cover">
           <View style={st.heroCaption}>
-            <Text style={st.heroEyebrow}>{t('Rêver · Comprendre · Avancer').toUpperCase()}</Text>
+            <Text style={st.heroEyebrow}>{t('La Lune').toUpperCase()}</Text>
             <Text style={st.heroText} accessibilityRole="header">{t('Comprendre tes rêves, à ton rythme.')}</Text>
           </View>
         </ImageBackground>
       </View>
 
       <View style={st.dreamEntry}>
-        <Text style={st.kicker}>{t('LE RÊVE, PREMIÈRE PORTE')}</Text>
-        <GoldButton label={t('Raconter un rêve  ›')} disabled={!opening.ready} loading={openingBusy} onPress={() => void startDream()} />
+        <GoldButton label={t('Raconter mon rêve')} disabled={!opening.ready} loading={openingBusy} onPress={() => void startDream()} />
+      </View>
+      <TerraCard compact />
+      <View style={st.dreamEntry}>
+        <Pressable onPress={() => router.navigate('/grimoire')} accessibilityRole="link"
+          style={({ pressed }) => [st.quickLink, pressed && st.quickPressed]}>
+          <Image source={DREAMER_ICONS.grimoire} style={st.quickIcon} resizeMode="contain" accessible={false} />
+          <Text style={st.quickLabel}>{t('Mon Grimoire')}</Text>
+        </Pressable>
         <Pressable onPress={() => setShowOpening((visible) => !visible)} accessibilityRole="button" accessibilityState={{ expanded: showOpening }} aria-expanded={showOpening} style={st.draftToggle}>
           <Text style={st.draftToggleText}>{opening.text.trim() ? t('Brouillon en cours · écrire ici') : t('Écrire quelques mots ici')}</Text>
           <Text style={st.draftToggleText}>{showOpening ? '⌃' : '⌄'}</Text>
@@ -170,20 +177,17 @@ export default function Home() {
         </Pressable>
       )}
 
-      {/* Chaque Sœur ouvre une partie du chemin, après le rêve avec Oni. */}
-      <CheminCard chemin={chemin} />
-
       {/* Rituel du jour : carte, émotion, main */}
       <RituelDuJour refreshKey={ritualTick} onEmotion={() => scrollRef.current?.scrollTo({ y: Math.max(0, naiaY.current - 12), animated: true })} />
 
-      {/* Astria et sa carte du Cercle, à la place de l'Oracle (toujours dans l'onglet Oracle) */}
-      <AstriaCard />
-
-      {/* Naïa : un curseur d'émotion, le reste sous « Lire la suite » ; Terra : la main du jour */}
+      {/* Naïa : un curseur d’émotion, le reste sous « Lire la suite ». */}
       <View onLayout={(e) => { naiaY.current = e.nativeEvent.layout.y; }}>
         <NaiaCard folded onRecorded={() => setRitualTick((n) => n + 1)} />
       </View>
-      <TerraCard />
+
+      {/* Le parcours d’ensemble vient après les actions du jour. */}
+      <CheminCard chemin={chemin} />
+      <AstriaCard />
 
       {/* Pensée du jour */}
       <View style={st.thought} accessibilityLabel={t('Pensée du jour : {v0}', { v0: thought })}>
@@ -302,12 +306,16 @@ const card = { flexDirection: 'row', alignItems: 'center', gap: space.md, paddin
 const st = StyleSheet.create({
   welcome: { gap: 3 },
   hero: { borderRadius: radius.lg, overflow: 'hidden', borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface },
-  heroImage: { height: 190, justifyContent: 'flex-end', alignItems: 'flex-start', padding: 14 },
+  heroImage: { minHeight: 188, justifyContent: 'flex-end', alignItems: 'flex-start', paddingHorizontal: 14, paddingTop: 102, paddingBottom: 14 },
   heroImageFill: { width: '100%', height: '100%' },
   heroCaption: { maxWidth: '100%', backgroundColor: 'rgba(8, 11, 23, 0.82)', borderRadius: radius.md, paddingHorizontal: 14, paddingVertical: 10, gap: 3 },
   heroEyebrow: { color: colors.gold, fontFamily: fonts.bodyBold, fontSize: 9, letterSpacing: 1.2 },
   heroText: { color: colors.text, fontFamily: fonts.title, fontSize: 23, lineHeight: 27 },
   dreamEntry: { gap: space.sm },
+  quickLink: { minHeight: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space.xs, paddingVertical: 8, paddingHorizontal: 10, borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, backgroundColor: colors.surface },
+  quickPressed: { opacity: 0.8 },
+  quickIcon: { width: 25, height: 25 },
+  quickLabel: { flexShrink: 1, color: colors.text, fontSize: textSize.sm, fontFamily: fonts.bodyBold, textAlign: 'center' },
   moreToggle: { alignSelf: 'center', paddingHorizontal: 22 },
   homeGrimoire: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 76, paddingHorizontal: 14, borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, backgroundColor: colors.surface },
   homeGrimoireIcon: { width: 48, height: 48 },
