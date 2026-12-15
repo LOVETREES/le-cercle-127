@@ -1,0 +1,42 @@
+name: Android Portail – compilation seule
+on:
+  push:
+    branches: [test/portail-android-20261215]
+jobs:
+  aab:
+    if: github.repository == 'LOVETREES/le-cercle-127'
+    concurrency:
+      group: android-aab
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    permissions:
+      contents: read
+    env:
+      EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+    steps:
+      - name: Vérifier le jeton Expo
+        run: |
+          if [ -z "$EXPO_TOKEN" ]; then
+            echo "::error::Le secret EXPO_TOKEN est absent (Settings > Secrets and variables > Actions)."
+            exit 1
+          fi
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: SDK Android
+        run: |
+          echo "ANDROID_HOME=${ANDROID_HOME:-/usr/local/lib/android/sdk}" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=${ANDROID_HOME:-/usr/local/lib/android/sdk}" >> "$GITHUB_ENV"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Dépendances
+        run: npm ci
+      - name: Construire le .aab
+        run: npx --yes eas-cli@latest build --platform android --profile production --local --non-interactive --output "$RUNNER_TEMP/LeCercle127.aab"
+      - name: Vérifier que le fichier .aab existe
+        run: test -s "$RUNNER_TEMP/LeCercle127.aab"
