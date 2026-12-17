@@ -22,7 +22,7 @@ async function main(){
     if(!/^\/v[12]\/[a-zA-Z0-9_/-]+$/.test(url))throw Error('chemin');
     const endpoint=new URL('https://api.appstoreconnect.apple.com'+url);
     if(params)endpoint.search=new URLSearchParams(params).toString();
-    const response=await fetch(endpoint,{method,headers:{Authorization:'Bearer '+app.context.token.getToken(),'Content-Type':'application/json'},redirect:'error',body:data?JSON.stringify(data):undefined});
+    const response=await fetch(endpoint,{method,headers:{Authorization:'Bearer '+(await app.context.token.getToken()),'Content-Type':'application/json'},redirect:'error',body:data?JSON.stringify(data):undefined});
     const result=response.status===204?{}:await response.json();
     if(!response.ok)throw Object.assign(Error('ASC'),{status:response.status,errors:result.errors});
     return result;
