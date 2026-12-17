@@ -18,20 +18,21 @@ async function main(){
   step='identité';
   if(String(app.id)!==profile.ascAppId||app.attributes.bundleId!==exp.ios.bundleIdentifier)throw Error('wrong app');
   log('App confirmée');
-  const {getRequestClient}=require('@expo/apple-utils');
   const api=async(method,url,data,params)=>{
     if(!/^\/v[12]\/[a-zA-Z0-9_/-]+$/.test(url))throw Error('chemin');
-    const req={method,url,params,data,maxRedirects:0};
-    const client=getRequestClient(app.context);
-    const response=await client.requestAsync(app.context,req);
-    return response.data;
+    const endpoint=new URL('https://api.appstoreconnect.apple.com'+url);
+    if(params)endpoint.search=new URLSearchParams(params).toString();
+    const response=await fetch(endpoint,{method,headers:{Authorization:'Bearer '+app.context.token.getToken(),'Content-Type':'application/json'},redirect:'error',body:data?JSON.stringify(data):undefined});
+    const result=response.status===204?{}:await response.json();
+    if(!response.ok)throw Object.assign(Error('ASC'),{status:response.status,errors:result.errors});
+    return result;
   };
-  const get=(url,params)=>api('get',url,undefined,params);
+  const get=(url,params)=>api('GET',url,undefined,params);
   step='catalogue';
   const products=await get('/v1/apps/'+app.id+'/inAppPurchasesV2',{limit:100});
   log('Catalogue',products.data.map(p=>[p.attributes.productId,p.attributes.state]));
   step='zones';
-  const a=await get('/v2/apps/'+app.id+'/appAvailabilityV2',{include:'territoryAvailabilities','limit[territoryAvailabilities]':200});
+  const a=await get('/v1/apps/'+app.id+'/appAvailabilityV2',{include:'territoryAvailabilities','limit[territoryAvailabilities]':200});
   log('Zones',a.included?.length,a.included?.filter(i=>i.attributes.available).length,a.data.attributes.availableInNewTerritories);
 }
 main().catch(e=>{
