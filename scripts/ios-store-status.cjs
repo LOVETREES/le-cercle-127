@@ -28,10 +28,10 @@ async function main(){
   const products=await app.getInAppPurchasesAsync({query:{limit:30}});
   log('Achats existants',products.length);
   for(const p of products) log('Produit',p.attributes.productId,p.attributes.inAppPurchaseType,p.attributes.state);
-  if(typeof app.getBuildsAsync==='function'){
-    step='builds';
-    const builds=await app.getBuildsAsync({query:{limit:5}});
-    for(const b of builds)log('Build',b.attributes.version,b.attributes.processingState,b.attributes.expired?'expired':'',b.attributes.usesNonExemptEncryption);
+  for(const v of versions.filter(x=>x.attributes.versionString==='1.0.12')) {
+    step='langues';
+    const ls=await v.getLocalizationsAsync();
+    log('Langues',ls.map(l=>l.attributes.locale));
   }
 }
 main().catch(e=>{

@@ -17,11 +17,12 @@ jobs:
           node-version: '22'
       - name: Client Expo
         run: |
-          npm install --prefix "$RUNNER_TEMP/asc" --no-audit --no-fund --ignore-scripts eas-cli@latest
+          npm install --prefix "$RUNNER_TEMP/asc" --no-audit --no-fund --ignore-scripts eas-cli@28.5.0
           cd "$RUNNER_TEMP/asc/node_modules"
           node -p "require('./eas-cli/package.json').version"
-          grep -E 'getInAppPurchasesAsync|class InAppPurchase|class AppStoreVersion |class App |class ReviewSubmission |createInAppPurchase|createReviewSubmission|createPriceSchedule|createLocalizationAsync|createAvailability' @expo/apple-utils/ts-declarations/expo__app-store/app-store.d.ts | head -55
-          grep -A14 -E 'getInAppPurchasesAsync|createInAppPurchaseAsync|getBuildsAsync|class InAppPurchase extends|class App extends' @expo/apple-utils/ts-declarations/expo__app-store/app-store.d.ts | head -130
+          grep -r -A22 -E 'class ConnectModel|class InAppPurchase extends|class ConnectClient|class AppStoreClient|type RequestContext|function requestAsync|class ApiClient|class RequestClient|class ConnectAPI|class AppStoreConnect|interface RequestContext' @expo/apple-utils/ts-declarations --include='*.d.ts' -h | head -150
+          ls @expo/apple-utils/ts-declarations/expo__app-store
+          node -e "console.log(Object.keys(require('@expo/apple-utils')).filter(k=>/Client|Connect|Request|fetch|AppStore|Purchase|Price|Review/.test(k)))"
       - name: Vérifier la fiche sans modification
         env:
           EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
