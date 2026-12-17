@@ -36,34 +36,38 @@ async function run() {
     }}]
   });
   const browser = await chromium.launch({executablePath:'/usr/bin/google-chrome',headless:true});
+  let failures = 0;
   try {
-    for(const [width,height] of [[320,568],[375,667],[390,844],[430,932]]){
+    for(const [width,height] of [[390,844],[320,568],[375,667],[430,932]]){
       const page = await browser.newPage({viewport:{width,height},locale:'fr-FR',timezoneId:'Europe/Paris'});
       page.on('pageerror',err=>console.error(err.message.slice(0,200)));
       await page.setContent('<style>body{margin:0}#root{height:100vh;display:flex;flex-direction:column}'+fonts.join('')+'</style><div id="root"></div>');
       await page.addScriptTag({content:result.outputFiles[0].text});
       await page.getByText('Que reste-t-il de ton rêve ?',{exact:true}).waitFor({timeout:5000});
       await page.evaluate(async()=>{await document.fonts.ready; await Promise.all([...document.images].map(img=>img.decode().catch(()=>{})))});
+      if(width===390||width===320){
+        const shot=await page.screenshot({type:'jpeg',quality:90});
+        console.log('RENDER'+width+':'+shot.toString('base64'));
+      }
+      try {
       const stats = await page.evaluate(()=>{
-        const el=t=>[...document.querySelectorAll('div,span')].find(x=>x.textContent===t);
+        const el=t=>[...document.querySelectorAll('#root *')].find(x=>x.textContent.replace(/\s+/g,' ').trim()===t);
         const title=el('Que reste-t-il de ton rêve ?');
         const rect=t=>el(t).getBoundingClientRect();
         return {overflow:title.scrollWidth-title.clientWidth,deltaY:rect('Astria').top-rect('Terra').top,
           stars:[...document.querySelectorAll('svg[viewBox="0 0 100 50"]')].map(e=>e.querySelectorAll('path[transform]').length),
           tabs:document.querySelectorAll('[role=tab]').length,fonts:[...document.fonts].filter(f=>f.status==='loaded').length};
       });
-      console.log('MESURE',width,stats);
-      if(width===390||width===320){
-        const shot=await page.screenshot({type:'jpeg',quality:90});
-        console.log('RENDER'+width+':'+shot.toString('base64'));
-      }
+      console.log('MESURE',width,JSON.stringify(stats));
       assert.equal(stats.deltaY,0);assert.equal(stats.overflow,0);assert.deepEqual(stats.stars,[7,7]);assert.equal(stats.tabs,5);assert.ok(stats.fonts>=4);
       for(const [name,target] of [['Ouvrir mon Grimoire','/grimoire'],['Ma carte du Cercle','/quiz-astria/'],['Lire ma main','/lecture-main'],['Raconter mon rêve à Oni','/reve']]){
         await page.getByText(name,{exact:true}).first().click({timeout:2500});
         assert.equal(await page.evaluate(()=>window.route?.params?.path || window.route),target);
       }
+      } catch(e) {failures++;console.error(e.message.slice(0,200))}
       await page.close();
     }
+    assert.equal(failures,0);
   } finally {await browser.close()}
 }
 run().catch(e=>{console.error(e.message.slice(0,500));process.exitCode=1});
