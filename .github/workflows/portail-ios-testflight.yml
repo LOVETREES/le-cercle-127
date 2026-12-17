@@ -1,15 +1,64 @@
-name: Accueil · suspendre TestFlight pour validation visuelle
+name: iOS Accueil des Sept Sœurs – TestFlight uniquement
+
+# Construit l'app iPhone sur un Mac de GitHub (gratuit pour un dépôt public),
+# avec les certificats gardés par Expo, puis l'envoie à App Store Connect.
+# Envoi autorisé, isolé sur cette branche de test.
 on:
   push:
-    branches: [test/testflight-accueil-site-20261217]
+    branches: [test/testflight-sept-soeurs-ebc33c5]
 permissions:
   contents: read
+
 jobs:
-  suspend:
-    if: github.repository == 'LOVETREES/le-cercle-127' && github.event.before == '778a5bf066a5c5abcfc2eae55d00294180a7bba3'
+  ios:
+    if: github.repository == 'LOVETREES/le-cercle-127' && github.event.created == true
     concurrency:
       group: ios-build
-      cancel-in-progress: true
-    runs-on: ubuntu-latest
+      cancel-in-progress: false
+    runs-on: macos-26
+    timeout-minutes: 90
+    env:
+      EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+      LANG: en_US.UTF-8
+      LC_ALL: en_US.UTF-8
     steps:
-      - run: echo "TestFlight suspendu pour prévisualisation."
+      - name: Vérifier le jeton Expo
+        run: |
+          if [ -z "$EXPO_TOKEN" ]; then
+            echo "::error::Le secret EXPO_TOKEN est absent (Settings > Secrets and variables > Actions)."
+            exit 1
+          fi
+
+      - uses: actions/checkout@v4
+
+      - name: Choisir le Xcode le plus récent (27 si disponible, comme chez Expo)
+        run: |
+          for x in /Applications/Xcode*.app; do echo "$x -> $(defaults read "$x/Contents/Info" CFBundleShortVersionString 2>/dev/null)"; done
+          X=$(for x in /Applications/Xcode*.app; do v=$(defaults read "$x/Contents/Info" CFBundleShortVersionString 2>/dev/null) && echo "$v $x"; done | sort -V | tail -1 | cut -d' ' -f2-)
+          echo "Choisi : $X"
+          sudo xcode-select -s "$X/Contents/Developer"
+          xcodebuild -version
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Dépendances
+        run: |
+          npm ci
+          npx tsc --noEmit
+          npx expo lint
+          npm test
+          which pod || brew install cocoapods
+          which fastlane || brew install fastlane
+
+      - name: Construire l'app iPhone
+        run: npx --yes eas-cli@latest build --platform ios --profile production --local --non-interactive --output "$RUNNER_TEMP/LeCercle127.ipa"
+
+      - name: Envoyer à App Store Connect (TestFlight)
+        run: |
+          test -s "$RUNNER_TEMP/LeCercle127.ipa"
+          npx --yes eas-cli@latest submit --platform ios --profile production --path "$RUNNER_TEMP/LeCercle127.ipa" --non-interactive
+
+
