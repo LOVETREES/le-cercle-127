@@ -1,0 +1,69 @@
+name: iOS · Captures de contrôle sur simulateur iPhone
+on:
+  push:
+    branches: [qa/ios-essai-68d832f]
+permissions:
+  contents: read
+jobs:
+  simulator:
+    if: github.event.created == true
+    runs-on: macos-15
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Préparer le simulateur
+        run: |
+          X=$(for x in /Applications/Xcode*.app; do v=$(defaults read "$x/Contents/Info" CFBundleShortVersionString 2>/dev/null); echo "$v $x"; done | sort -V | tail -1 | cut -d' ' -f2-)
+          sudo xcode-select -s "$X/Contents/Developer"
+          xcodebuild -version
+          xcrun simctl list devices available
+          DEVICE=$(xcrun simctl list devices available -j | python3 -c 'import json,sys; devices=[d for k,l in json.load(sys.stdin)["devices"].items() if "iOS" in k for d in l if d["name"].startswith("iPhone")]; print(sorted(devices,key=lambda d:("Pro Max" in d["name"],d["name"]))[-1]["udid"])')
+          echo "DEVICE=$DEVICE" >> "$GITHUB_ENV"
+          xcrun simctl boot "$DEVICE"
+      - name: Compiler la variante simulateur avec les reçus de test
+        env:
+          NODE_ENV: production
+        run: |
+          npm ci --include=dev
+          # Modifications temporaires de la copie du simulateur uniquement.
+          python3 - <<'PY'
+          from pathlib import Path
+          p=Path('modules/cercle-access/ios/CercleAccessModule.swift')
+          s=p.read_text()
+          s=s.replace('let products = try await Product.products(for: ids)', '''#if targetEnvironment(simulator)
+                if ProcessInfo.processInfo.environment["C127_QA"] != nil {
+                  return ["price": "34,99 €", "trial": "yes"]
+                }
+                #endif
+                let products = try await Product.products(for: ids)''')
+          s=s.replace('var result = [String: String]()','''#if targetEnvironment(simulator)
+              if let test = ProcessInfo.processInfo.environment["C127_QA"] {
+                if test == "expired" { return ["trial": "1600000000000"] }
+                if test == "eligible" { return [:] }
+              }
+              #endif
+              var result = [String: String]()''')
+          p.write_text(s)
+          PY
+          npx expo prebuild -p ios --no-install
+          cd ios
+          pod install > "$RUNNER_TEMP/pods.log" 2>&1 || { tail -30 "$RUNNER_TEMP/pods.log"; exit 1; }
+          SCHEME=$(basename "$(find . -maxdepth 1 -name '*.xcodeproj' | head -1)" .xcodeproj)
+          xcodebuild -workspace "$SCHEME.xcworkspace" -scheme "$SCHEME" -configuration Release -destination "id=$DEVICE" -derivedDataPath "$RUNNER_TEMP/DD" ONLY_ACTIVE_ARCH=YES CODE_SIGNING_ALLOWED=NO >"$RUNNER_TEMP/build.log" 2>&1 || { grep -E 'error:|BUILD FAILED' "$RUNNER_TEMP/build.log" | tail -15; exit 1; }
+          xcrun simctl install "$DEVICE" "$RUNNER_TEMP/DD/Build/Products/Release-iphonesimulator/$SCHEME.app"
+      - name: Captures des deux états sans données personnelles
+        run: |
+          xcrun simctl bootstatus "$DEVICE" -b
+          for state in eligible expired; do
+            SIMCTL_CHILD_C127_QA="$state" xcrun simctl launch "$DEVICE" com.lecercle127.app -AppleLanguages '(fr)' -AppleLocale fr_FR
+            sleep 12
+            xcrun simctl io "$DEVICE" screenshot --type=jpeg "$state.jpg"
+            xcrun simctl terminate "$DEVICE" com.lecercle127.app
+            echo "RENDER$state:$(base64 -i "$state.jpg")"
+          done
