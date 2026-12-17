@@ -20,9 +20,7 @@ jobs:
           npm install --prefix "$RUNNER_TEMP/asc" --no-audit --no-fund --ignore-scripts eas-cli@28.5.0
           cd "$RUNNER_TEMP/asc/node_modules"
           node -p "require('./eas-cli/package.json').version"
-          grep -r -A22 -E 'class ConnectModel|class InAppPurchase extends|class ConnectClient|class AppStoreClient|type RequestContext|function requestAsync|class ApiClient|class RequestClient|class ConnectAPI|class AppStoreConnect|interface RequestContext' @expo/apple-utils/ts-declarations --include='*.d.ts' -h | head -150
-          ls @expo/apple-utils/ts-declarations/expo__app-store
-          node -e "console.log(Object.keys(require('@expo/apple-utils')).filter(k=>/Client|Connect|Request|fetch|AppStore|Purchase|Price|Review/.test(k)))"
+          grep -E 'getRequestClient|function getClient|class ConnectClientAPI|type ConnectQueryParams' @expo/apple-utils/ts-declarations/expo__app-store/app-store.d.ts | head -15
       - name: Vérifier la fiche sans modification
         env:
           EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}

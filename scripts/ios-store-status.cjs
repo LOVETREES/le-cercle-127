@@ -18,25 +18,27 @@ async function main(){
   step='identité';
   if(String(app.id)!==profile.ascAppId||app.attributes.bundleId!==exp.ios.bundleIdentifier)throw Error('wrong app');
   log('App confirmée');
-  step='versions';
-  const versions=await app.getAppStoreVersionsAsync({query:{limit:4,filter:{platform:'IOS'}}});
-  for(const v of versions){
-    const a=v.attributes;
-    log("Version",a.versionString,a.appStoreState||a.appVersionState,a.releaseType);
-  }
-  step='achats';
-  const products=await app.getInAppPurchasesAsync({query:{limit:30}});
-  log('Achats existants',products.length);
-  for(const p of products) log('Produit',p.attributes.productId,p.attributes.inAppPurchaseType,p.attributes.state);
-  for(const v of versions.filter(x=>x.attributes.versionString==='1.0.12')) {
-    step='langues';
-    const ls=await v.getLocalizationsAsync();
-    log('Langues',ls.map(l=>l.attributes.locale));
-  }
+  const {getRequestClient}=require('@expo/apple-utils');
+  const api=async(method,url,data,params)=>{
+    if(!/^\/v[12]\/[a-zA-Z0-9_/-]+$/.test(url))throw Error('chemin');
+    const req={method,url,params,data,maxRedirects:0};
+    const client=getRequestClient(app.context);
+    const response=await client.requestAsync(app.context,req);
+    return response.data;
+  };
+  const get=(url,params)=>api('get',url,undefined,params);
+  step='catalogue';
+  const products=await get('/v1/apps/'+app.id+'/inAppPurchasesV2',{limit:100});
+  log('Catalogue',products.data.map(p=>[p.attributes.productId,p.attributes.state]));
+  step='zones';
+  const a=await get('/v2/apps/'+app.id+'/appAvailabilityV2',{include:'territoryAvailabilities','limit[territoryAvailabilities]':200});
+  log('Zones',a.included?.length,a.included?.filter(i=>i.attributes.available).length,a.data.attributes.availableInNewTerritories);
 }
 main().catch(e=>{
   const code=e.response?.status??e.status??e.statusCode??e.code;
   log("Arrêt",step,typeof code==='number'?code:'', e.name?.match(/^\w{1,40}$/)?.[0]||'Erreur');
+  const errors=e.response?.data?.errors??e.errors??[];
+  if(Array.isArray(errors))for(const error of errors)log('Apple',error.status,error.code,error.source?.pointer,error.title?.slice(0,100));
   if(e instanceof TypeError)log(String(e.message).split(' is not a function')[0].replace(/[^a-zA-Z. ]/g,'').slice(0,65));
   process.exitCode=1;
 });
