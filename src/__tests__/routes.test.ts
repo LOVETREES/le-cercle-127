@@ -37,6 +37,13 @@ describe('barre illustrée du Cercle', () => {
 describe('accueil du Cercle', () => {
   const home = readFileSync('src/app/(tabs)/index.tsx', 'utf8');
 
+  it('reprend l’entrée du site mobile sans grande bannière', () => {
+    expect(home).not.toContain('home-hero.webp');
+    expect(home).toContain('t(greetingKey(now))');
+    expect(home).toContain('onPress={openMoon}');
+    expect(home.indexOf('st.welcome')).toBeLessThan(home.indexOf('st.actions'));
+  });
+
   it('garde la question entière sur une ligne ajustable', () => {
     const title = home.match(/<Text style=\{\[st\.heroTitle[\s\S]*?<\/Text>/)?.[0] ?? '';
     expect(title).toContain('numberOfLines={1}');

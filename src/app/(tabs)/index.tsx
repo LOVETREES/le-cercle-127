@@ -2,7 +2,7 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState, type ComponentRef, type ComponentProps, type ReactNode } from 'react';
 import { AppState, Image, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
-import Svg, { Defs, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
+import Svg, { Path } from 'react-native-svg';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { NaiaCard } from '../../components/HomeSisters';
@@ -13,7 +13,7 @@ import { locale, quote, t } from '../../i18n';
 import { SISTERS } from '../../lib/content';
 import { appendTranscript } from '../../lib/dictation';
 import { homeCalendar, thoughtOfDay } from '../../lib/home-sky';
-import { addPresence, allRecurringMotifs } from '../../lib/insights';
+import { addPresence, allRecurringMotifs, greetingKey } from '../../lib/insights';
 import { draftKey } from '../../lib/local-draft';
 import { moonAt } from '../../lib/moon';
 import { palmOwnerFor } from '../../lib/palm';
@@ -24,7 +24,6 @@ import { useLocalDraft } from '../../lib/use-local-draft';
 
 type Icon = ComponentProps<typeof MaterialCommunityIcons>['name'];
 const LOGO = require('../../../assets/images/header-logo.png');
-const HERO = require('../../../assets/images/home-hero.webp');
 const GRIMOIRE = require('../../../assets/images/nav-grimoire.png');
 const GOLD = colors.goldSoft;
 const NIGHT = colors.night;
@@ -86,7 +85,7 @@ export default function Home() {
   const [showMotifs, setShowMotifs] = useState(false);
   const motifs = useMemo(() => showMotifs ? allRecurringMotifs(dreams) : [], [showMotifs, dreams]);
   const pageWidth = Math.min(width, 520);
-  const titleSize = Math.min(36, (pageWidth - 32) / 11.6);
+  const titleSize = Math.min(27, (pageWidth - 32) / 12.5);
   const opening = useLocalDraft(draftKey(palmOwnerFor(isDemo, user?.id), 'home'));
   const [openingBusy, setOpeningBusy] = useState(false);
   const [openingError, setOpeningError] = useState(false);
@@ -114,7 +113,7 @@ export default function Home() {
   const day = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
   const calendar = useMemo(() => homeCalendar(new Date(day)), [day]);
   const date = useMemo(() => new Date(day).toLocaleDateString(locale(), {
-    weekday: 'short', day: 'numeric', month: 'short',
+    weekday: 'long', day: 'numeric', month: 'long',
   }), [day]);
   const phase = t(calendar.quarter ?? moon.label);
   const illumination = t('{n} % éclairée', { n: moon.illuminated });
@@ -155,9 +154,10 @@ export default function Home() {
           <Image source={LOGO} style={st.logo} accessible={false} />
           <View style={st.brandCopy}>
             <Text style={st.brandText}>Le Cercle 127</Text>
-            <Text style={st.tagline}>{isDemo ? t('Démonstration locale') : t('Rêver · Comprendre · Avancer')}</Text>
+            {isDemo && <Text style={st.tagline}>{t('Démonstration locale')}</Text>}
           </View>
         </Pressable>
+        <SevenStars width={Math.min(72, pageWidth * 0.17)} />
         <Pressable accessibilityRole="button" accessibilityLabel={t('Ouvrir le menu')} style={st.menu} onPress={() => router.push('/menu')}>
           <View style={st.stroke} /><View style={st.stroke} />
         </Pressable>
@@ -166,22 +166,14 @@ export default function Home() {
         onScroll={({ nativeEvent }) => setScrolled(nativeEvent.contentOffset.y > 8)}
         scrollEventThrottle={64}>
         <View style={st.hero}>
-          <View style={st.sky}>
-            <Image source={HERO} style={st.backdrop} resizeMode="cover" accessible={false} />
-            <Svg style={StyleSheet.absoluteFill} width="100%" height="100%" pointerEvents="none">
-              <Defs><LinearGradient id="skyFade" x1="0%" y1="0%" x2="0%" y2="100%">
-                <Stop offset="0" stopColor={NIGHT} stopOpacity={0.25} />
-                <Stop offset="0.5" stopColor={NIGHT} stopOpacity={0} />
-                <Stop offset="0.81" stopColor={NIGHT} stopOpacity={0.91} />
-                <Stop offset="1" stopColor={NIGHT} stopOpacity={1} />
-              </LinearGradient></Defs>
-              <Rect width="100%" height="100%" fill="url(#skyFade)" />
-            </Svg>
-            <View style={st.constellation}><SevenStars width={pageWidth * 0.26} /></View>
-            <Pressable style={st.skyMoon} onPress={openMoon} accessibilityRole="link"
-              accessibilityLabel={date + ', ' + t('La Lune : {phase}, {percent} % éclairée. Découvrir le symbole.', { phase, percent: moon.illuminated })}>
+          <View style={st.welcome}>
+            <View style={st.hello}>
               <Text style={st.date}>{date}</Text>
-              <MoonPhase fraction={moon.fraction} waxing={moon.waxing} size={28} />
+              <Text style={st.greeting} numberOfLines={1} adjustsFontSizeToFit>{t(greetingKey(now))}</Text>
+            </View>
+            <Pressable style={st.skyMoon} onPress={openMoon} accessibilityRole="link"
+              accessibilityLabel={t('La Lune : {phase}, {percent} % éclairée. Découvrir le symbole.', { phase, percent: moon.illuminated })}>
+              <MoonPhase fraction={moon.fraction} waxing={moon.waxing} size={36} />
               <Text style={st.skyText}>{phase} · {moon.illuminated} %</Text>
             </Pressable>
           </View>
@@ -274,28 +266,28 @@ export default function Home() {
 
 const st = StyleSheet.create({
   screen: { flex: 1, backgroundColor: NIGHT },
-  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: space.md, minHeight: 62, paddingVertical: 6, backgroundColor: NIGHT },
-  opaque: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border },
+  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: space.md, minHeight: 60, paddingVertical: 6, backgroundColor: NIGHT, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border },
+  opaque: { borderBottomColor: colors.goldDeep },
   brand: { flexDirection: 'row', gap: 10, minHeight: 44, alignItems: 'center', flexShrink: 1 },
   brandCopy: { flexShrink: 1 },
   brandText: { color: colors.text, fontFamily: fonts.title, fontSize: 23 },
   tagline: { color: GOLD, fontFamily: fonts.bodyMedium, fontSize: 11 },
-  logo: { width: 42, height: 42, borderRadius: 21 },
-  menu: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', gap: 6 },
+  logo: { width: 36, height: 36, borderRadius: 18 },
+  menu: { width: 44, height: 44, borderRadius: 12, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.border, alignItems: 'center', justifyContent: 'center', gap: 6 },
   stroke: { width: 21, height: 1.5, borderRadius: 1, backgroundColor: colors.text },
   scroll: { paddingBottom: 44 },
   hero: { width: '100%', maxWidth: 520, alignSelf: 'center', alignItems: 'center' },
-  sky: { width: '100%', aspectRatio: 2.12, justifyContent: 'flex-end' },
-  backdrop: { position: 'absolute', top: 0, left: 0, width: '100%', height: '100%' },
-  constellation: { position: 'absolute', top: '14%', left: '49%' },
-  skyMoon: { flexDirection: 'row', gap: 9, alignItems: 'center', minHeight: 44, paddingHorizontal: space.md },
-  date: { flexShrink: 1, fontFamily: fonts.bodyBold, fontSize: 11, letterSpacing: 1, textTransform: 'uppercase', color: colors.text, marginRight: 'auto' },
-  skyText: { flexShrink: 1, fontFamily: fonts.bodyMedium, color: GOLD, fontSize: 12, textAlign: 'right' },
-  heroTitle: { width: '100%', fontFamily: fonts.title, color: colors.text, paddingHorizontal: space.md, textAlign: 'center', marginBottom: space.ms },
+  welcome: { width: '100%', flexDirection: 'row', alignItems: 'center', paddingHorizontal: space.md, gap: space.sm, marginTop: 18 },
+  hello: { flex: 1, gap: space.xs },
+  date: { fontFamily: fonts.bodyBold, fontSize: 11, letterSpacing: 1.3, textTransform: 'uppercase', color: colors.muted },
+  greeting: { fontFamily: fonts.title, fontSize: 36, color: colors.text },
+  skyMoon: { maxWidth: '43%', alignItems: 'center', gap: 5, minHeight: 44 },
+  skyText: { fontFamily: fonts.bodyMedium, color: GOLD, fontSize: 11, textAlign: 'center' },
+  heroTitle: { width: '100%', fontFamily: fonts.title, color: colors.gold, paddingHorizontal: space.md, marginTop: space.xs, marginBottom: 18 },
   actions: { width: '100%', paddingHorizontal: space.md, gap: 10 },
-  dream: { minHeight: 52, borderRadius: radius.pill, backgroundColor: GOLD, justifyContent: 'center', paddingHorizontal: space.ms, paddingVertical: 8 },
+  dream: { minHeight: 56, borderRadius: radius.pill, backgroundColor: GOLD, justifyContent: 'center', paddingHorizontal: space.ms, paddingVertical: 8 },
   dreamLabel: { fontFamily: fonts.title, color: colors.onGold, fontSize: 23, textAlign: 'center' },
-  grimoire: { minHeight: 48, borderRadius: radius.pill, borderColor: colors.gold, borderWidth: 1, flexDirection: 'row', gap: 10, justifyContent: 'center', alignItems: 'center', paddingHorizontal: space.ms, paddingVertical: 6 },
+  grimoire: { minHeight: 52, borderRadius: radius.pill, borderColor: colors.gold, borderWidth: 1, flexDirection: 'row', gap: 10, justifyContent: 'center', alignItems: 'center', paddingHorizontal: space.ms, paddingVertical: 6 },
   book: { width: 28, height: 28 },
   bookLabel: { flexShrink: 1, color: GOLD, fontFamily: fonts.bodyBold, fontSize: 15, textAlign: 'center' },
   cards: { width: '100%', flexDirection: 'row', paddingHorizontal: space.md, marginVertical: 18, gap: space.ms },
