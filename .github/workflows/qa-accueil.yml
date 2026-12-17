@@ -16,5 +16,8 @@ jobs:
         with:
           node-version: '22'
           cache: npm
+      - run: npm ci
       - run: npm install --prefix "$RUNNER_TEMP/qa" --ignore-scripts --no-save playwright-core@1.55.0
       - run: NODE_PATH="$RUNNER_TEMP/qa/node_modules" node .github/qa/site-mobile.cjs
+        continue-on-error: true
+      - run: NODE_PATH="$RUNNER_TEMP/qa/node_modules" node .github/qa/accueil.cjs

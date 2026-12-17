@@ -31,7 +31,7 @@ async function run() {
         `export {View as SafeAreaView} from 'react-native';
          export const useSafeAreaInsets=()=>({bottom:16});
          export const SITE='',Tabs=()=>null,router={push:p=>window.route=p,navigate:p=>window.route=p},useFocusEffect=()=>{},useSession=()=>({dreams:[]}),
-         palmOwnerFor=()=>'',draftKey=()=>'',useLocalDraft=()=>({ready:true,text:''}),appendTranscript=()=>'',addPresence=()=>[],allRecurringMotifs=()=>[],
+         palmOwnerFor=()=>'',draftKey=()=>'',useLocalDraft=()=>({ready:true,text:''}),appendTranscript=()=>'',greetingKey=d=>d.getHours()>=22||d.getHours()<5?'Bonne nuit':d.getHours()<12?'Bonjour':d.getHours()<17?'Bon après-midi':'Bonsoir',addPresence=()=>[],allRecurringMotifs=()=>[],
          KEYS={},local={getJson:async()=>[]},SiteFooter=()=>null,MaterialCommunityIcons=({name})=>name==='chevron-down'?<span style={{color:'#e8cf8f',fontSize:24}}>⌄</span>:null,NaiaCard=()=>null,RituelDuJour=()=>null,Notice=()=>null;`}));
     }}]
   });

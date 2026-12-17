@@ -7,6 +7,11 @@ const {chromium} = require('playwright-core');
     const response = await page.goto('https://lecercle127.com/',{waitUntil:'domcontentloaded',timeout:45000});
     console.log("HTTP",response.status());
     await page.waitForLoadState('load',{timeout:25000}).catch(()=>{});
+    const no = page.getByRole('button',{name:'Refuser',exact:true});
+    if (await no.isVisible()) {
+      await no.click({timeout:3000});
+      await no.waitFor({state:'hidden',timeout:3000});
+    }
     await page.evaluate(()=>document.fonts.ready);
     const media=await page.evaluate(()=>Array.from(document.querySelectorAll('body *')).flatMap(el=>{
       const r=el.getBoundingClientRect();
