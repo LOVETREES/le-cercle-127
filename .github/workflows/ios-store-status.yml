@@ -1,0 +1,28 @@
+name: iOS · état de la fiche du Cercle 127
+on:
+  push:
+    branches: [check/ios-store-127-20261217]
+permissions:
+  contents: read
+jobs:
+  status:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Client Expo
+        run: |
+          npm install --prefix "$RUNNER_TEMP/asc" --no-audit --no-fund --ignore-scripts eas-cli@latest
+          cd "$RUNNER_TEMP/asc/node_modules"
+          node -p "require('./eas-cli/package.json').version"
+          find @expo/apple-utils -name '*.d.ts' | grep -E '/(App|Build|Request|Resource|Client|AppStoreVersion|ReviewSubmission|index)\.d.ts' | head -40
+          grep -rE 'getBuildsAsync|getInAppPurchases|class Request|requestAsync\(|getReviewSubmission|class BaseModel' @expo/apple-utils --include='*.d.ts' | head -30
+      - name: Vérifier la fiche sans modification
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+        run: NODE_PATH="$RUNNER_TEMP/asc/node_modules" node scripts/ios-store-status.cjs
