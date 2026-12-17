@@ -1,19 +1,18 @@
 import { Tabs } from 'expo-router';
 import type { ComponentProps } from 'react';
-import { Image, Pressable, StyleSheet, Text, View, type ImageSourcePropType } from 'react-native';
+import { MaterialCommunityIcons } from '@expo/vector-icons';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { colors, fonts, space, textSize } from '../../lib/theme';
 import { t } from '../../i18n';
 
-// Barre du bas : Accueil · Oracle · Rêve (au centre) · Grimoire · Symboles.
-// Icônes illustrées reprises de la barre de navigation du site.
-const TABS: Record<string, { label: string; icon: ImageSourcePropType }> = {
-  index: { label: 'Accueil', icon: require('../../../assets/images/nav-accueil.png') },
-  grimoire: { label: 'Grimoire', icon: require('../../../assets/images/nav-grimoire.png') },
-  reve: { label: 'Rêve', icon: require('../../../assets/images/nav-reve.png') },
-  oracle: { label: 'Oracle', icon: require('../../../assets/images/nav-oracle.png') },
-  symboles: { label: 'Symboles', icon: require('../../../assets/images/nav-symboles.png') },
+// La route Rêve reste montée pour la saisie et la reprise depuis l’accueil et le menu.
+const TABS: Record<string, { label: string; icon: ComponentProps<typeof MaterialCommunityIcons>['name'] }> = {
+  index: { label: 'Accueil', icon: 'home-outline' },
+  oracle: { label: 'Oracle', icon: 'cards-outline' },
+  grimoire: { label: 'Grimoire', icon: 'book-open-page-variant-outline' },
+  symboles: { label: 'Symboles', icon: 'creation-outline' },
 };
 
 type BarProps = Parameters<NonNullable<ComponentProps<typeof Tabs>['tabBar']>>[0];
@@ -26,7 +25,6 @@ function TabBar({ state, emitter, navigateToTab }: BarProps) {
         const tab = TABS[route.name];
         if (!tab) return null;
         const focused = state.index === i;
-        const center = route.name === 'reve';
         return (
           <Pressable
             key={route.key}
@@ -42,21 +40,9 @@ function TabBar({ state, emitter, navigateToTab }: BarProps) {
             onLongPress={() => emitter.emit({ type: 'tabLongPress', target: route.key })}
             style={({ pressed }) => [st.item, pressed && { opacity: 0.65 }]}
           >
-            {center ? (
-              <View style={st.centerWrap}>
-                <Image source={tab.icon} style={st.centerBtn} accessibilityIgnoresInvertColors />
-              </View>
-            ) : (
-              <>
-                {focused && <View style={st.indicator} />}
-                <Image
-                  source={tab.icon}
-                  style={[st.icon, !focused && { opacity: 0.8 }]}
-                  accessibilityIgnoresInvertColors
-                />
-              </>
-            )}
-            <Text style={[st.label, focused && { color: colors.gold }]}>{t(tab.label)}</Text>
+            <MaterialCommunityIcons name={tab.icon} size={28} color={focused ? '#ffda81' : colors.text} aria-hidden />
+            <Text style={[st.label, focused && { color: '#ffda81' }]}>{t(tab.label)}</Text>
+            {focused && <View style={st.indicator} />}
           </Pressable>
         );
       })}
@@ -88,19 +74,7 @@ const st = StyleSheet.create({
     borderTopColor: 'rgba(216,182,107,0.25)',
     paddingTop: space.xs,
   },
-  item: { flex: 1, alignItems: 'center', justifyContent: 'flex-end', gap: space.xxs, minHeight: 92, paddingTop: space.xs, paddingBottom: space.xs },
-  indicator: { position: 'absolute', top: -8, width: 22, height: 2, backgroundColor: colors.gold, borderRadius: 1 },
-  icon: { width: 30, height: 31 },
-  label: { fontFamily: fonts.bodyMedium, fontSize: textSize.xs, color: '#c9c3e8' },
-  centerWrap: {
-    width: 74,
-    height: 74,
-    borderRadius: 37,
-    borderWidth: 1,
-    borderStyle: 'dashed',
-    borderColor: 'rgba(216,182,107,0.45)',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  centerBtn: { width: 56, height: 56 },
+  item: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: space.xxs, minHeight: 62, paddingBottom: 5 },
+  indicator: { position: 'absolute', bottom: 1, width: 42, height: 2, backgroundColor: '#ffda81', borderRadius: 1 },
+  label: { fontFamily: fonts.bodyMedium, fontSize: textSize.xs + 1, color: colors.text },
 });

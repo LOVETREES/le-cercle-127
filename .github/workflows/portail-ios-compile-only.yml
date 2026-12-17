@@ -1,7 +1,7 @@
 name: iOS Portail – compilation seule
 on:
   push:
-    branches: [test/portail-ios-20261214]
+    branches: [test/portail-ios-20261214, build/accueil-lune-20261217]
 permissions:
   contents: read
 jobs:

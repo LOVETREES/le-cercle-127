@@ -8,7 +8,7 @@ import { colors, space } from '../lib/theme';
 import { t } from '../i18n';
 
 // Menu simplifié (21/11/2026) : seulement ce que la barre du bas ne propose pas déjà.
-// Grimoire, Rêve, Oracle et Symboles sont dans la barre du bas. Les Sœurs sont réunies sur la page
+// Grimoire, Oracle et Symboles sont dans la barre du bas. Les Sœurs sont réunies sur la page
 // « Le Cercle des 7 Sœurs » (Explorer). Paramètres regroupe langue, compte, rappel du matin et aide.
 // Sanctuaire Framework 127 : recette locale uniquement (Docker sur le Mac de développement).
 // Visible en développement, ou dans une compilation locale avec EXPO_PUBLIC_F127_RECETTE=1.
@@ -27,6 +27,10 @@ export default function Menu() {
     <ScrollView style={{ backgroundColor: colors.night }} contentContainerStyle={st.content}>
       <Eyebrow>{t('Mon espace')}</Eyebrow>
       <View style={st.group}>
+        <LinkRow icon="☾" title={t('Raconter mon rêve à Oni')} onPress={() => {
+          router.back();
+          router.navigate('/reve');
+        }} />
         <LinkRow
           icon="✧"
           title={t('Mes lectures')}

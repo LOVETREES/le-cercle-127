@@ -1,7 +1,7 @@
 name: Android Portail – compilation seule
 on:
   push:
-    branches: [test/portail-android-20261215]
+    branches: [test/portail-android-20261215, build/accueil-lune-20261217]
 jobs:
   aab:
     if: github.repository == 'LOVETREES/le-cercle-127'
