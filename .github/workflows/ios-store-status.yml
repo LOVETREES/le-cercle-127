@@ -20,8 +20,8 @@ jobs:
           npm install --prefix "$RUNNER_TEMP/asc" --no-audit --no-fund --ignore-scripts eas-cli@latest
           cd "$RUNNER_TEMP/asc/node_modules"
           node -p "require('./eas-cli/package.json').version"
-          find @expo/apple-utils -name '*.d.ts' | grep -E '/(App|Build|Request|Resource|Client|AppStoreVersion|ReviewSubmission|index)\.d.ts' | head -40
-          grep -rE 'getBuildsAsync|getInAppPurchases|class Request|requestAsync\(|getReviewSubmission|class BaseModel' @expo/apple-utils --include='*.d.ts' | head -30
+          grep -E 'getInAppPurchasesAsync|class InAppPurchase|class AppStoreVersion |class App |class ReviewSubmission |createInAppPurchase|createReviewSubmission|createPriceSchedule|createLocalizationAsync|createAvailability' @expo/apple-utils/ts-declarations/expo__app-store/app-store.d.ts | head -55
+          grep -A14 -E 'getInAppPurchasesAsync|createInAppPurchaseAsync|getBuildsAsync|class InAppPurchase extends|class App extends' @expo/apple-utils/ts-declarations/expo__app-store/app-store.d.ts | head -130
       - name: Vérifier la fiche sans modification
         env:
           EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
