@@ -62,15 +62,24 @@ describe('accueil du Cercle', () => {
     expect(home).toContain('PLEIADES.map');
   });
 
-  it('réunit les accès Astria et Terra et reprend les portraits du site', () => {
-    const cards = home.split('<View style={st.cards}>')[1].split('</View>')[0];
-    expect(home).toMatch(/cards: \{[^}]*flexDirection: 'row'/);
-    expect(cards).toContain('onPress={openAstria}');
-    expect(cards).toContain("router.push('/lecture-main')");
-    for (const name of ['astria', 'terra']) {
-      const file = name + '.webp';
-      expect(cards).toContain('assets/images/' + file);
+  it('réunit les sept portraits du site avec leur fonction et leur destination', () => {
+    const grid = home.split('function SisterTiles')[1].split('export default function Home')[0];
+    const slugs = ['oni', 'astria', 'terra', 'alka', 'naia', 'ignis', 'irma'];
+    const order = home.match(/const HOME_SISTERS = \(\[(.+?)\]/)?.[1];
+    expect(order?.replaceAll("'", '').split(', ')).toEqual(slugs);
+    expect(grid).toContain('HOME_SISTERS.map');
+    expect(grid).toContain('width: tileSize, minHeight: tileSize');
+    expect(grid).toContain('onPress={open}');
+    expect(grid).toContain('{label}</Text>');
+    for (const slug of slugs) {
+      expect(home).toContain(slug + ": { label: t('");
+      const file = slug + '.webp';
       expect(readFileSync('assets/images/' + file).equals(readFileSync('site-wordpress/c127-accueil/img/' + file))).toBe(true);
     }
+    expect(home).toContain("open: openAstria");
+    expect(home).toContain("router.push('/lecture-main')");
+    expect(home).toContain("open: startDream");
+    expect(home).toContain("router.navigate('/oracle')");
+    expect(home).toContain("pathname: '/conversation'");
   });
 });

@@ -1297,4 +1297,9 @@ export const en: Record<string, string> = {
   "Commence par le geste que tu peux faire aujourd’hui.": "Start with what you can do today.",
   "Qu’est-ce qui t’appelle, quand personne ne te regarde ?": "What calls to you when no one is watching?",
   "Tu n’as pas à choisir avant d’avoir écouté toutes tes hésitations.": "You can listen to every doubt before choosing.",
+  "Lire mes rêves": "Read my dreams",
+  "Relier les motifs": "Connect patterns",
+  "Passer à l’action": "Take action",
+  "Faire un choix": "Make a choice",
+  "Parler aux Sœurs": "Talk to the Sisters",
 };

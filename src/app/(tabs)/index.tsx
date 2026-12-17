@@ -10,7 +10,7 @@ import { MoonPhase } from '../../components/MoonPhase';
 import { RituelDuJour } from '../../components/RituelDuJour';
 import { Notice, SiteFooter } from '../../components/ui';
 import { locale, quote, t } from '../../i18n';
-import { SISTERS } from '../../lib/content';
+import { SISTERS, type Sister } from '../../lib/content';
 import { appendTranscript } from '../../lib/dictation';
 import { homeCalendar, thoughtOfDay } from '../../lib/home-sky';
 import { addPresence, allRecurringMotifs, greetingKey } from '../../lib/insights';
@@ -19,7 +19,7 @@ import { moonAt } from '../../lib/moon';
 import { palmOwnerFor } from '../../lib/palm';
 import { useSession } from '../../lib/session';
 import { KEYS, local } from '../../lib/storage';
-import { colors, fonts, radius, sisters, space, textSize } from '../../lib/theme';
+import { colors, fonts, radius, sisters, space, textSize, tint } from '../../lib/theme';
 import { useLocalDraft } from '../../lib/use-local-draft';
 
 type Icon = ComponentProps<typeof MaterialCommunityIcons>['name'];
@@ -27,6 +27,10 @@ const LOGO = require('../../../assets/images/header-logo.png');
 const GRIMOIRE = require('../../../assets/images/nav-grimoire.png');
 const GOLD = colors.goldSoft;
 const NIGHT = colors.night;
+
+// L’ordre de la grille est indépendant du cycle des citations.
+const HOME_SISTERS = (['oni', 'astria', 'terra', 'alka', 'naia', 'ignis', 'irma'] as const)
+  .map(slug => SISTERS.find(sister => sister.slug === slug)!);
 
 // Un point distinct par Sœur, sans recadrage des étoiles aux bords.
 const PLEIADES = [[8, 29], [25, 20], [35, 40], [46, 12], [61, 26], [72, 7], [91, 20]] as const;
@@ -67,7 +71,7 @@ function Access({ icon, label, onPress, expanded, visual, detail, note }: {
       style={({ pressed }) => [st.access, pressed && st.pressed]}>
       {visual || <MaterialCommunityIcons name={icon} size={26} color={colors.gold} aria-hidden />}
       <View style={st.accessCopy}>
-        <Text style={[st.accessTitle, visual && !detail ? st.sistersTitle : null]}>{label}</Text>
+        <Text style={st.accessTitle}>{label}</Text>
         {detail && <Text style={st.detail}>{detail}</Text>}
         {note && <Text style={st.note}>{note}</Text>}
       </View>
@@ -76,21 +80,51 @@ function Access({ icon, label, onPress, expanded, visual, detail, note }: {
   );
 }
 
+type SisterCards = Record<Sister['slug'], { label: string; open: () => void; disabled?: boolean }>;
+
+function SisterTiles({ cards, tileSize, compact }: { cards: SisterCards; tileSize: number; compact: boolean }) {
+  const portraitSize = Math.min(72, Math.round(tileSize * 0.41));
+  return (
+    <>
+      {HOME_SISTERS.map(({ slug, image, name }) => {
+        const { label, open, disabled } = cards[slug];
+        const color = sisters[slug];
+        return (
+          <Pressable key={slug} testID={`home-sister-${slug}`} accessibilityRole={slug === 'naia' ? 'button' : 'link'}
+            accessibilityLabel={`${name}, ${label}`} disabled={disabled} onPress={open}
+            style={({ pressed }) => [st.card, {
+              width: tileSize, minHeight: tileSize, borderColor: tint(color, 0.38),
+              backgroundColor: tint(color, 0.075),
+            }, (pressed || disabled) && st.pressed]}>
+            <Image source={image} accessible={false} style={{
+              width: portraitSize, height: portraitSize, borderRadius: portraitSize / 2, borderWidth: 1, borderColor: color,
+            }} />
+            <Text style={[st.cardName, { color }]}>{name}</Text>
+            <Text style={[st.cardAction, { fontSize: compact ? 11.5 : 13 }]}>{label}</Text>
+          </Pressable>
+        );
+      })}
+    </>
+  );
+}
+
 export default function Home() {
   const { user, isDemo, dreams } = useSession();
-  const { width } = useWindowDimensions();
+  const { width, fontScale } = useWindowDimensions();
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
   const exploreY = useRef(0);
   const [scrolled, setScrolled] = useState(false);
   const [showMotifs, setShowMotifs] = useState(false);
   const motifs = useMemo(() => showMotifs ? allRecurringMotifs(dreams) : [], [showMotifs, dreams]);
   const pageWidth = Math.min(width, 520);
+  const columns = fontScale > 1.65 ? 1 : pageWidth < 360 || fontScale > 1.1 ? 2 : 3;
+  const tileSize = Math.floor((pageWidth - 2 * space.md - (columns - 1) * space.sm) / columns);
   const titleSize = Math.min(27, (pageWidth - 32) / 12.5);
   const opening = useLocalDraft(draftKey(palmOwnerFor(isDemo, user?.id), 'home'));
   const [openingBusy, setOpeningBusy] = useState(false);
   const [openingError, setOpeningError] = useState(false);
   const locked = useRef(false);
-  const [showSisters, setShowSisters] = useState(true);
+  const [showSisters, setShowSisters] = useState(false);
   const [showRituals, setShowRituals] = useState(false);
   const [showEmotion, setShowEmotion] = useState(false);
   const [showMore, setShowMore] = useState(false);
@@ -146,6 +180,16 @@ export default function Home() {
     }
   };
 
+  const cards: SisterCards = {
+    oni: { label: t('Lire mes rêves'), open: startDream, disabled: !opening.ready || openingBusy },
+    astria: { label: t('Ma carte du Cercle'), open: openAstria },
+    terra: { label: t('Lire ma main'), open: () => router.push('/lecture-main') },
+    alka: { label: t('Relier les motifs'), open: () => router.push({ pathname: '/chemin', params: { s: 'alka' } }) },
+    naia: { label: t('Mes émotions'), open: () => { setShowEmotion(true); openCircle(); } },
+    ignis: { label: t('Passer à l’action'), open: () => router.push({ pathname: '/chemin', params: { s: 'ignis' } }) },
+    irma: { label: t('Faire un choix'), open: () => router.navigate('/oracle') },
+  };
+
   return (
     <SafeAreaView style={st.screen} edges={['top']}>
       <View style={[st.header, scrolled && st.opaque]}>
@@ -195,23 +239,16 @@ export default function Home() {
               <Text style={st.bookLabel}>{t('Ouvrir mon Grimoire')}</Text>
             </Pressable>
           </View>
-          <View style={st.cards}>
-            <Pressable accessibilityRole="link" accessibilityLabel={t('Astria : découvrir ma carte du Cercle')}
-              onPress={openAstria} style={({ pressed }) => [st.feature, st.astria, pressed && st.pressed]}>
-              <Image source={require('../../../assets/images/astria.webp')} style={st.portrait} accessible={false} />
-              <Text style={[st.cardName, { color: sisters.astria }]}>Astria</Text>
-              <Text style={st.cardAction}>{t('Ma carte du Cercle')}</Text>
-            </Pressable>
-            <Pressable accessibilityRole="link" accessibilityLabel={t('Lire ma main avec Terra')}
-              onPress={() => router.push('/lecture-main')} style={({ pressed }) => [st.feature, st.terra, pressed && st.pressed]}>
-              <Image source={require('../../../assets/images/terra.webp')} style={[st.portrait, st.greenRing]} accessible={false} />
-              <Text style={[st.cardName, { color: sisters.terra }]}>Terra</Text>
-              <Text style={st.cardAction}>{t('Lire ma main')}</Text>
-            </Pressable>
+          <View style={st.sectionHead}>
+            <Text style={st.sectionTitle} accessibilityRole="header">{t('Les Sept Sœurs')}</Text>
+            <SevenStars width={68} />
           </View>
-          <View style={st.quote}>
-            <Text style={st.quoteText}>{quote(t(THOUGHTS[thoughtIndex]))}</Text>
-            <Text style={st.quoteName}>— {SISTERS[thoughtIndex].name}</Text>
+          <View style={st.cards}>
+            <SisterTiles cards={cards} tileSize={tileSize} compact={columns === 3} />
+            <View style={[st.quote, { width: columns === 3 ? tileSize * 2 + space.sm : tileSize }]}>
+              <Text style={[st.quoteText, columns === 2 && st.compactQuote]}>{quote(t(THOUGHTS[thoughtIndex]))}</Text>
+              <Text style={st.quoteName}>— {SISTERS[thoughtIndex].name}</Text>
+            </View>
           </View>
           <Pressable accessibilityRole="button" accessibilityLabel={t('Explorer le Cercle')} style={st.more} onPress={openCircle}>
             <MaterialCommunityIcons name="chevron-down" size={28} color={GOLD} aria-hidden />
@@ -221,7 +258,9 @@ export default function Home() {
         <View style={st.body} onLayout={({ nativeEvent }) => { exploreY.current = nativeEvent.layout.y; }}>
           <Text style={st.exploreTitle} accessibilityRole="header">{t('Explorer le Cercle')}</Text>
           <View style={st.list}>
-            <Access label={t('Les Sept Sœurs')} visual={<SevenStars width={76} />}
+            <Access label={t('Mes émotions')} icon="water-outline" expanded={showEmotion} onPress={() => setShowEmotion(v => !v)} />
+            {showEmotion && <NaiaCard folded onRecorded={() => setRitualTick(n => n + 1)} />}
+            <Access label={t('Parler aux Sœurs')} icon="message-outline"
               expanded={showSisters} onPress={() => setShowSisters(v => !v)} />
             {showSisters && <View style={st.sisters}>
               {SISTERS.map(sister => <Pressable key={sister.slug} accessibilityRole="link"
@@ -238,8 +277,6 @@ export default function Home() {
             <View style={!showRituals && st.hidden} accessibilityElementsHidden={!showRituals}>
               <RituelDuJour refreshKey={ritualTick} summaryOnly />
             </View>
-            <Access label={t('Mes émotions')} icon="water-outline" expanded={showEmotion} onPress={() => setShowEmotion(v => !v)} />
-            {showEmotion && <NaiaCard folded onRecorded={() => setRitualTick(n => n + 1)} />}
             <Access label={t('Mes motifs')} icon="vector-link" expanded={showMotifs} onPress={() => setShowMotifs(v => !v)} />
             {showMotifs && <View style={st.motifs}>
               {motifs.slice(0, 5).map(([name, count]) => <Text style={st.note} key={name}>{name} · {count}</Text>)}
@@ -290,16 +327,15 @@ const st = StyleSheet.create({
   grimoire: { minHeight: 52, borderRadius: radius.pill, borderColor: colors.gold, borderWidth: 1, flexDirection: 'row', gap: 10, justifyContent: 'center', alignItems: 'center', paddingHorizontal: space.ms, paddingVertical: 6 },
   book: { width: 28, height: 28 },
   bookLabel: { flexShrink: 1, color: GOLD, fontFamily: fonts.bodyBold, fontSize: 15, textAlign: 'center' },
-  cards: { width: '100%', flexDirection: 'row', paddingHorizontal: space.md, marginVertical: 18, gap: space.ms },
-  feature: { flex: 1, minWidth: 0, borderRadius: 18, borderWidth: 1, alignItems: 'center', gap: 3, paddingVertical: space.ms, paddingHorizontal: 6 },
-  astria: { backgroundColor: '#17152e', borderColor: 'rgba(216,182,107,0.45)' },
-  terra: { backgroundColor: '#101f23', borderColor: 'rgba(169,201,138,0.45)' },
-  portrait: { width: 66, height: 66, borderRadius: 33, borderWidth: 1, borderColor: colors.gold },
-  greenRing: { borderColor: sisters.terra },
-  cardName: { fontFamily: fonts.title, fontSize: 23 },
-  cardAction: { color: colors.text, fontFamily: fonts.bodyMedium, fontSize: textSize.sm, textAlign: 'center', width: '100%' },
-  quote: { alignItems: 'center', gap: space.xs, paddingHorizontal: space.lg },
-  quoteText: { fontFamily: fonts.titleItalic, color: colors.text, textAlign: 'center', fontSize: 21, lineHeight: 26 },
+  sectionHead: { width: '100%', paddingHorizontal: space.md, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: space.md, marginBottom: 10 },
+  sectionTitle: { fontFamily: fonts.title, fontSize: 26, color: colors.text, flexShrink: 1 },
+  cards: { width: '100%', flexDirection: 'row', flexWrap: 'wrap', paddingHorizontal: space.md, gap: space.sm, justifyContent: 'center' },
+  card: { alignItems: 'center', justifyContent: 'center', borderRadius: radius.md, borderWidth: 1, paddingHorizontal: 3, paddingVertical: 5, gap: 2 },
+  cardName: { fontFamily: fonts.title, fontSize: 20, textAlign: 'center' },
+  cardAction: { color: colors.text, fontFamily: fonts.bodyMedium, textAlign: 'center', width: '100%' },
+  quote: { alignItems: 'center', justifyContent: 'center', gap: space.xs, paddingHorizontal: space.sm, paddingVertical: space.xs },
+  quoteText: { fontFamily: fonts.titleItalic, color: colors.text, textAlign: 'center', fontSize: 18, lineHeight: 21 },
+  compactQuote: { fontSize: 16, lineHeight: 18 },
   quoteName: { fontFamily: fonts.bodyMedium, color: GOLD, fontSize: 13 },
   link: { fontFamily: fonts.bodyMedium, color: GOLD, fontSize: 15 },
   more: { minHeight: 44, width: '45%', alignItems: 'center', justifyContent: 'center' },
@@ -311,7 +347,6 @@ const st = StyleSheet.create({
   access: { minHeight: 52, paddingVertical: space.ms, gap: space.ms, flexDirection: 'row', alignItems: 'center', borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border },
   accessCopy: { flex: 1, minWidth: 0 },
   accessTitle: { fontFamily: fonts.bodyMedium, color: colors.text, fontSize: 16 },
-  sistersTitle: { fontFamily: fonts.title, fontSize: 23 },
   detail: { fontFamily: fonts.bodyMedium, color: GOLD, fontSize: 14, marginTop: 2 },
   note: { fontFamily: fonts.body, color: '#c5c6e4', fontSize: 14, marginTop: 2 },
   pressed: { opacity: 0.7 },

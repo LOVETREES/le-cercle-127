@@ -32,20 +32,20 @@ async function run() {
          export const useSafeAreaInsets=()=>({bottom:16});
          export const SITE='',Tabs=()=>null,router={push:p=>window.route=p,navigate:p=>window.route=p},useFocusEffect=()=>{},useSession=()=>({dreams:[]}),
          palmOwnerFor=()=>'',draftKey=()=>'',useLocalDraft=()=>({ready:true,text:''}),appendTranscript=()=>'',greetingKey=d=>d.getHours()>=22||d.getHours()<5?'Bonne nuit':d.getHours()<12?'Bonjour':d.getHours()<17?'Bon après-midi':'Bonsoir',addPresence=()=>[],allRecurringMotifs=()=>[],
-         KEYS={},local={getJson:async()=>[]},SiteFooter=()=>null,MaterialCommunityIcons=({name})=>name==='chevron-down'?<span style={{color:'#e8cf8f',fontSize:24}}>⌄</span>:null,NaiaCard=()=>null,RituelDuJour=()=>null,Notice=()=>null;`}));
+         KEYS={},local={getJson:async()=>[]},SiteFooter=()=>null,MaterialCommunityIcons=({name})=>name==='chevron-down'?<span style={{color:'#e8cf8f',fontSize:24}}>⌄</span>:null,NaiaCard=()=><div data-testid="emotion-form"/>,RituelDuJour=()=>null,Notice=()=>null;`}));
     }}]
   });
   const browser = await chromium.launch({executablePath:'/usr/bin/google-chrome',headless:true});
   let failures = 0;
   try {
-    for(const [width,height] of [[390,844],[320,568],[375,667],[430,932]]){
+    for(const [width,height] of [[390,844],[320,568],[360,800],[375,667],[430,932]]){
       const page = await browser.newPage({viewport:{width,height},locale:'fr-FR',timezoneId:'Europe/Paris'});
       page.on('pageerror',err=>console.error(err.message.slice(0,200)));
       await page.setContent('<style>body{margin:0}#root{height:100vh;display:flex;flex-direction:column}'+fonts.join('')+'</style><div id="root"></div>');
       await page.addScriptTag({content:result.outputFiles[0].text});
       await page.getByText('Que reste-t-il de ton rêve ?',{exact:true}).waitFor({timeout:5000});
       await page.evaluate(async()=>{await document.fonts.ready; await Promise.all([...document.images].map(img=>img.decode().catch(()=>{})))});
-      if(width===390||width===320){
+      if(width===390||width===320||width===430){
         const shot=await page.screenshot({type:'jpeg',quality:90});
         console.log('RENDER'+width+':'+shot.toString('base64'));
       }
@@ -54,15 +54,25 @@ async function run() {
         const el=t=>[...document.querySelectorAll('#root *')].find(x=>x.textContent.replace(/\s+/g,' ').trim()===t);
         const title=el('Que reste-t-il de ton rêve ?');
         const rect=t=>el(t).getBoundingClientRect();
-        return {overflow:title.scrollWidth-title.clientWidth,deltaY:rect('Astria').top-rect('Terra').top,
+        const tiles=[...document.querySelectorAll('[data-testid^="home-sister-"]')];
+        return {tiles:tiles.map(t=>[t.dataset.testid, t.clientWidth, t.clientHeight, t.scrollWidth, t.scrollHeight]),overflow:title.scrollWidth-title.clientWidth,deltaY:rect('Astria').top-rect('Terra').top,
           stars:[...document.querySelectorAll('svg[viewBox="0 0 100 50"]')].map(e=>e.querySelectorAll('path[transform]').length),
           tabs:document.querySelectorAll('[role=tab]').length,fonts:[...document.fonts].filter(f=>f.status==='loaded').length};
       });
       console.log('MESURE',width,JSON.stringify(stats));
+      assert.equal(stats.tiles.length,7);
+      for(const [id,w,h,sw,sh] of stats.tiles){
+        assert.equal(w,sw,id);assert.equal(h,sh,id);assert.ok(Math.abs(w-h)<=1,id+' '+w+'x'+h);
+      }
       assert.equal(stats.deltaY,0);assert.equal(stats.overflow,0);assert.deepEqual(stats.stars,[7,7]);assert.equal(stats.tabs,5);assert.ok(stats.fonts>=4);
       for(const [name,target] of [['Ouvrir mon Grimoire','/grimoire'],['Ma carte du Cercle','/quiz-astria/'],['Lire ma main','/lecture-main'],['Raconter mon rêve à Oni','/reve']]){
         await page.getByText(name,{exact:true}).first().click({timeout:2500});
         assert.equal(await page.evaluate(()=>window.route?.params?.path || window.route),target);
+      }
+      for(const [slug,expected] of Object.entries({oni:'/reve',terra:'/lecture-main',astria:'/quiz-astria/',alka:'/chemin/alka',ignis:'/chemin/ignis',irma:'/oracle',naia:'emotion-form'})){
+        await page.getByTestId('home-sister-'+slug).click({timeout:3000});
+        if(slug==='naia')await page.getByTestId(expected).waitFor({timeout:2000});
+        else assert.equal(await page.evaluate(()=>window.route?.params?.path || (window.route?.params?.s ? window.route.pathname+'/'+window.route.params.s : window.route)),expected);
       }
       } catch(e) {failures++;console.error(e.message.slice(0,200))}
       await page.close();
