@@ -1,0 +1,27 @@
+name: iOS · Configurer les nouveaux achats iOS sans tarif existant
+on:
+  push:
+    branches: [store/ios127-essai-3j-03]
+permissions:
+  contents: read
+jobs:
+  status:
+    if: github.event.created == true && github.repository == 'LOVETREES/le-cercle-127'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Client Expo
+        run: |
+          npm install --prefix "$RUNNER_TEMP/asc" --no-audit --no-fund --ignore-scripts eas-cli@28.5.0
+          cd "$RUNNER_TEMP/asc/node_modules"
+          node -p "require('./eas-cli/package.json').version"
+      - name: Configurer les nouveaux achats iOS sans tarif existant
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+        run: NODE_PATH="$RUNNER_TEMP/asc/node_modules" node scripts/ios-products.cjs
