@@ -1,11 +1,11 @@
-name: iOS Accueil des Sept Sœurs – TestFlight uniquement
+name: iOS Essai de trois jours – TestFlight uniquement
 
 # Construit l'app iPhone sur un Mac de GitHub (gratuit pour un dépôt public),
 # avec les certificats gardés par Expo, puis l'envoie à App Store Connect.
 # Envoi autorisé, isolé sur cette branche de test.
 on:
   push:
-    branches: [test/testflight-sept-soeurs-ebc33c5]
+    branches: [test/testflight-essai-3j-3d608c3]
 permissions:
   contents: read
 

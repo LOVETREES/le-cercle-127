@@ -13,6 +13,7 @@ import { installCrashGuard } from '../lib/crash';
 import { I18nProvider } from '../i18n/provider';
 import { SessionProvider, useSession } from '../lib/session';
 import { colors, fonts, radius, space, textSize } from '../lib/theme';
+import { AccessContext, useStoreAccess } from '../lib/use-store-access';
 import { wasWelcomed } from '../lib/welcome';
 import { t } from '../i18n';
 
@@ -41,6 +42,8 @@ export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
 
 function Root() {
   const { ready } = useSession();
+  const access = useStoreAccess();
+  const { unlocked } = access;
   const [fontsLoaded, fontError] = useFonts({
     CormorantGaramond_500Medium,
     CormorantGaramond_500Medium_Italic,
@@ -56,14 +59,14 @@ function Root() {
 
   // Un toucher sur le rappel du matin ouvre directement l'écran « Rêve ».
   useEffect(() => {
-    if (Platform.OS === 'web') return;
+    if (Platform.OS === 'web' || !unlocked) return;
     const sub = Notifications.addNotificationResponseReceivedListener(() => router.navigate('/reve'));
     return () => sub.remove();
-  }, []);
+  }, [unlocked]);
 
   // Premier lancement : Oni se présente (une seule fois, on peut la passer).
   useEffect(() => {
-    if (!loaded) return;
+    if (!loaded || !unlocked) return;
     let active = true;
     wasWelcomed().then((w) => {
       if (active && !w) setTimeout(() => router.push('/rencontre'), 50);
@@ -71,12 +74,12 @@ function Root() {
     return () => {
       active = false;
     };
-  }, [loaded]);
+  }, [loaded, unlocked]);
 
   if (!loaded) return null;
 
   return (
-    <>
+    <AccessContext.Provider value={access}>
       <StatusBar style="light" />
       <Stack
         screenOptions={{
@@ -87,32 +90,37 @@ function Root() {
           contentStyle: { backgroundColor: colors.night },
         }}
       >
-        <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-        <Stack.Screen name="menu" options={{ title: 'Menu', presentation: 'modal' }} />
-        <Stack.Screen name="page" options={{ title: '' }} />
-        <Stack.Screen name="connexion" options={{ title: 'Mon Grimoire', presentation: 'modal' }} />
+        <Stack.Protected guard={!unlocked}>
+          <Stack.Screen name="acces" options={{ headerShown: false }} />
+        </Stack.Protected>
+        <Stack.Protected guard={unlocked}>
+          <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+          <Stack.Screen name="menu" options={{ title: 'Menu', presentation: 'modal' }} />
+          <Stack.Screen name="page" options={{ title: '' }} />
+          <Stack.Screen name="carnet-vocal" options={{ title: 'Carnet vocal', headerShown: false }} />
+          <Stack.Screen name="explorer" options={{ title: 'Apprendre et explorer', headerShown: false }} />
+          <Stack.Screen name="nuit-noire" options={{ title: 'Nuit noire', headerShown: false }} />
+          <Stack.Screen name="mes-lectures" options={{ title: 'Mes lectures', headerShown: false }} />
+          <Stack.Screen name="parametres" options={{ title: 'Paramètres', headerShown: false }} />
+          <Stack.Screen name="lecture-main" options={{ title: 'Lecture de la main', headerShown: false }} />
+          <Stack.Screen name="labyrinthe" options={{ title: 'Labyrinthe vivant', headerShown: false }} />
+          <Stack.Screen name="journal-intime" options={{ title: 'Journal intime', headerShown: false }} />
+          <Stack.Screen name="oracle-labo" options={{ title: 'Laboratoire', headerShown: false }} />
+          <Stack.Screen name="oracle-natif" options={{ title: 'Oracle 127', headerShown: false }} />
+          <Stack.Screen name="rencontre" options={{ headerShown: false, presentation: 'fullScreenModal', gestureEnabled: false }} />
+          <Stack.Screen name="connaissance" options={{ title: 'Faisons connaissance', headerShown: false }} />
+          <Stack.Screen name="chemin" options={{ title: 'Mon chemin', headerShown: false }} />
+          <Stack.Screen name="conversation" options={{ title: 'Conversation', headerShown: false }} />
+          <Stack.Screen name="parcours" options={{ title: 'Mon parcours onirique', headerShown: false }} />
+          <Stack.Screen name="soeurs" options={{ title: 'Le Cercle des 7 Sœurs', headerShown: false }} />
+          <Stack.Screen name="journal" options={{ title: 'Mon journal', headerShown: false }} />
+          <Stack.Screen name="reve/[id]" options={{ title: 'Mon rêve' }} />
+        </Stack.Protected>
         <Stack.Screen name="compte" options={{ title: 'Mon compte' }} />
-        <Stack.Screen name="carnet-vocal" options={{ title: 'Carnet vocal', headerShown: false }} />
-        <Stack.Screen name="explorer" options={{ title: 'Apprendre et explorer', headerShown: false }} />
-        <Stack.Screen name="nuit-noire" options={{ title: 'Nuit noire', headerShown: false }} />
-        <Stack.Screen name="mes-lectures" options={{ title: 'Mes lectures', headerShown: false }} />
-        <Stack.Screen name="parametres" options={{ title: 'Paramètres', headerShown: false }} />
-        <Stack.Screen name="lecture-main" options={{ title: 'Lecture de la main', headerShown: false }} />
-        <Stack.Screen name="labyrinthe" options={{ title: 'Labyrinthe vivant', headerShown: false }} />
-        <Stack.Screen name="journal-intime" options={{ title: 'Journal intime', headerShown: false }} />
-        <Stack.Screen name="oracle-labo" options={{ title: 'Laboratoire', headerShown: false }} />
-        <Stack.Screen name="oracle-natif" options={{ title: 'Oracle 127', headerShown: false }} />
-        <Stack.Screen name="rencontre" options={{ headerShown: false, presentation: 'fullScreenModal', gestureEnabled: false }} />
-        <Stack.Screen name="connaissance" options={{ title: 'Faisons connaissance', headerShown: false }} />
-        <Stack.Screen name="chemin" options={{ title: 'Mon chemin', headerShown: false }} />
-        <Stack.Screen name="conversation" options={{ title: 'Conversation', headerShown: false }} />
-        <Stack.Screen name="parcours" options={{ title: 'Mon parcours onirique', headerShown: false }} />
-        <Stack.Screen name="soeurs" options={{ title: 'Le Cercle des 7 Sœurs', headerShown: false }} />
-        <Stack.Screen name="journal" options={{ title: 'Mon journal', headerShown: false }} />
+        <Stack.Screen name="connexion" options={{ title: 'Mon Grimoire', presentation: 'modal' }} />
         <Stack.Screen name="confidentialite" options={{ title: 'Confidentialité', headerShown: false }} />
-        <Stack.Screen name="reve/[id]" options={{ title: 'Mon rêve' }} />
       </Stack>
-    </>
+    </AccessContext.Provider>
   );
 }
 
