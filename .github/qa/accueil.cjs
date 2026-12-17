@@ -32,7 +32,7 @@ async function run() {
          export const useSafeAreaInsets=()=>({bottom:16});
          export const SITE='',Tabs=()=>null,router={push:p=>window.route=p,navigate:p=>window.route=p},useFocusEffect=()=>{},useSession=()=>({dreams:[]}),
          palmOwnerFor=()=>'',draftKey=()=>'',useLocalDraft=()=>({ready:true,text:''}),appendTranscript=()=>'',greetingKey=d=>d.getHours()>=22||d.getHours()<5?'Bonne nuit':d.getHours()<12?'Bonjour':d.getHours()<17?'Bon après-midi':'Bonsoir',addPresence=()=>[],allRecurringMotifs=()=>[],
-         KEYS={},local={getJson:async()=>[]},SiteFooter=()=>null,MaterialCommunityIcons=({name})=>name==='chevron-down'?<span style={{color:'#e8cf8f',fontSize:24}}>⌄</span>:null,NaiaCard=()=><div data-testid="emotion-form"/>,RituelDuJour=()=>null,Notice=()=>null;`}));
+         KEYS={},local={getJson:async()=>[]},SiteFooter=()=>null,MaterialCommunityIcons=({name})=>name==='chevron-down'?<span style={{color:'#e8cf8f',fontSize:24}}>⌄</span>:null,NaiaCard=()=><div data-testid="emotion-form">Émotion</div>,RituelDuJour=()=>null,Notice=()=>null;`}));
     }}]
   });
   const browser = await chromium.launch({executablePath:'/usr/bin/google-chrome',headless:true});
@@ -48,6 +48,12 @@ async function run() {
       if(width===390||width===320||width===430){
         const shot=await page.screenshot({type:'jpeg',quality:90});
         console.log('RENDER'+width+':'+shot.toString('base64'));
+      }
+      if(width===320){
+        await page.getByText('Les Sept Sœurs',{exact:true}).evaluate(el=>el.scrollIntoView({block:'start'}));
+        const shot=await page.screenshot({type:'jpeg',quality:90});
+        console.log('GRID320:'+shot.toString('base64'));
+        await page.getByText('Que reste-t-il de ton rêve ?',{exact:true}).evaluate(el=>el.scrollIntoView({block:'center'}));
       }
       try {
       const stats = await page.evaluate(()=>{

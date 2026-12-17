@@ -83,10 +83,15 @@ function Access({ icon, label, onPress, expanded, visual, detail, note }: {
 type SisterCards = Record<Sister['slug'], { label: string; open: () => void; disabled?: boolean }>;
 
 function SisterTiles({ cards, tileSize, compact }: { cards: SisterCards; tileSize: number; compact: boolean }) {
+  // En deux colonnes, Astria et Terra occupent ensemble la première rangée.
+  const tiles = compact ? HOME_SISTERS : [
+    ...HOME_SISTERS.filter(s => s.slug === 'astria' || s.slug === 'terra'),
+    ...HOME_SISTERS.filter(s => s.slug !== 'astria' && s.slug !== 'terra'),
+  ];
   const portraitSize = Math.min(72, Math.round(tileSize * 0.41));
   return (
     <>
-      {HOME_SISTERS.map(({ slug, image, name }) => {
+      {tiles.map(({ slug, image, name }) => {
         const { label, open, disabled } = cards[slug];
         const color = sisters[slug];
         return (
@@ -117,7 +122,7 @@ export default function Home() {
   const [showMotifs, setShowMotifs] = useState(false);
   const motifs = useMemo(() => showMotifs ? allRecurringMotifs(dreams) : [], [showMotifs, dreams]);
   const pageWidth = Math.min(width, 520);
-  const columns = fontScale > 1.65 ? 1 : pageWidth < 360 || fontScale > 1.1 ? 2 : 3;
+  const columns = fontScale > 1.65 ? 1 : pageWidth < 375 || fontScale > 1.1 ? 2 : 3;
   const tileSize = Math.floor((pageWidth - 2 * space.md - (columns - 1) * space.sm) / columns);
   const titleSize = Math.min(27, (pageWidth - 32) / 12.5);
   const opening = useLocalDraft(draftKey(palmOwnerFor(isDemo, user?.id), 'home'));
@@ -314,20 +319,20 @@ const st = StyleSheet.create({
   stroke: { width: 21, height: 1.5, borderRadius: 1, backgroundColor: colors.text },
   scroll: { paddingBottom: 44 },
   hero: { width: '100%', maxWidth: 520, alignSelf: 'center', alignItems: 'center' },
-  welcome: { width: '100%', flexDirection: 'row', alignItems: 'center', paddingHorizontal: space.md, gap: space.sm, marginTop: 18 },
+  welcome: { width: '100%', flexDirection: 'row', alignItems: 'center', paddingHorizontal: space.md, gap: space.sm, marginTop: 12 },
   hello: { flex: 1, gap: space.xs },
   date: { fontFamily: fonts.bodyBold, fontSize: 11, letterSpacing: 1.3, textTransform: 'uppercase', color: colors.muted },
   greeting: { fontFamily: fonts.title, fontSize: 36, color: colors.text },
   skyMoon: { maxWidth: '43%', alignItems: 'center', gap: 5, minHeight: 44 },
   skyText: { fontFamily: fonts.bodyMedium, color: GOLD, fontSize: 11, textAlign: 'center' },
-  heroTitle: { width: '100%', fontFamily: fonts.title, color: colors.gold, paddingHorizontal: space.md, marginTop: space.xs, marginBottom: 18 },
+  heroTitle: { width: '100%', fontFamily: fonts.title, color: colors.gold, paddingHorizontal: space.md, marginTop: 2, marginBottom: 12 },
   actions: { width: '100%', paddingHorizontal: space.md, gap: 10 },
-  dream: { minHeight: 56, borderRadius: radius.pill, backgroundColor: GOLD, justifyContent: 'center', paddingHorizontal: space.ms, paddingVertical: 8 },
+  dream: { minHeight: 52, borderRadius: radius.pill, backgroundColor: GOLD, justifyContent: 'center', paddingHorizontal: space.ms, paddingVertical: 8 },
   dreamLabel: { fontFamily: fonts.title, color: colors.onGold, fontSize: 23, textAlign: 'center' },
-  grimoire: { minHeight: 52, borderRadius: radius.pill, borderColor: colors.gold, borderWidth: 1, flexDirection: 'row', gap: 10, justifyContent: 'center', alignItems: 'center', paddingHorizontal: space.ms, paddingVertical: 6 },
+  grimoire: { minHeight: 48, borderRadius: radius.pill, borderColor: colors.gold, borderWidth: 1, flexDirection: 'row', gap: 10, justifyContent: 'center', alignItems: 'center', paddingHorizontal: space.ms, paddingVertical: 6 },
   book: { width: 28, height: 28 },
   bookLabel: { flexShrink: 1, color: GOLD, fontFamily: fonts.bodyBold, fontSize: 15, textAlign: 'center' },
-  sectionHead: { width: '100%', paddingHorizontal: space.md, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: space.md, marginBottom: 10 },
+  sectionHead: { width: '100%', paddingHorizontal: space.md, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: space.ms, marginBottom: space.sm },
   sectionTitle: { fontFamily: fonts.title, fontSize: 26, color: colors.text, flexShrink: 1 },
   cards: { width: '100%', flexDirection: 'row', flexWrap: 'wrap', paddingHorizontal: space.md, gap: space.sm, justifyContent: 'center' },
   card: { alignItems: 'center', justifyContent: 'center', borderRadius: radius.md, borderWidth: 1, paddingHorizontal: 3, paddingVertical: 5, gap: 2 },

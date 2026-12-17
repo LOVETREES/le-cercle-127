@@ -67,7 +67,7 @@ describe('accueil du Cercle', () => {
     const slugs = ['oni', 'astria', 'terra', 'alka', 'naia', 'ignis', 'irma'];
     const order = home.match(/const HOME_SISTERS = \(\[(.+?)\]/)?.[1];
     expect(order?.replaceAll("'", '').split(', ')).toEqual(slugs);
-    expect(grid).toContain('HOME_SISTERS.map');
+    expect(grid).toContain('tiles.map');
     expect(grid).toContain('width: tileSize, minHeight: tileSize');
     expect(grid).toContain('onPress={open}');
     expect(grid).toContain('{label}</Text>');
