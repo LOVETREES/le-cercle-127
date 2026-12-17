@@ -5,7 +5,7 @@ name: iOS Accueil Portail – TestFlight uniquement
 # Envoi autorisé, isolé sur cette branche de test.
 on:
   push:
-    branches: [test/testflight-pictos-20261217]
+    branches: [test/testflight-accueil-site-20261217]
 permissions:
   contents: read
 
@@ -48,6 +48,8 @@ jobs:
         run: |
           npm ci
           npx tsc --noEmit
+          npx expo lint
+          npm test
           which pod || brew install cocoapods
           which fastlane || brew install fastlane
 

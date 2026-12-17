@@ -33,3 +33,37 @@ describe('barre illustrée du Cercle', () => {
     expect(tabs).toContain('source={tab.icon}');
   });
 });
+
+describe('accueil du Cercle', () => {
+  const home = readFileSync('src/app/(tabs)/index.tsx', 'utf8');
+
+  it('garde la question entière sur une ligne ajustable', () => {
+    const title = home.match(/<Text style=\{\[st\.heroTitle[\s\S]*?<\/Text>/)?.[0] ?? '';
+    expect(title).toContain('numberOfLines={1}');
+    expect(title).toContain('adjustsFontSizeToFit');
+    expect(title).toContain("t('Que reste-t-il de ton rêve ?')");
+  });
+
+  it('utilise le même motif de sept étoiles distinctes dans le ciel et les Sept Sœurs', () => {
+    const points: number[][] = JSON.parse(home.match(/const PLEIADES = (.+) as const;/)?.[1] ?? '[]');
+    expect(points).toHaveLength(7);
+    for (const [i, [x, y]] of points.entries()) {
+      expect(x >= 5 && x <= 95 && y >= 6 && y <= 44).toBe(true);
+      for (const [u, v] of points.slice(i + 1)) expect(Math.hypot(u - x, v - y)).toBeGreaterThan(12);
+    }
+    expect(home.match(/<SevenStars /g)).toHaveLength(2);
+    expect(home).toContain('PLEIADES.map');
+  });
+
+  it('réunit les accès Astria et Terra et reprend les portraits du site', () => {
+    const cards = home.split('<View style={st.cards}>')[1].split('</View>')[0];
+    expect(home).toMatch(/cards: \{[^}]*flexDirection: 'row'/);
+    expect(cards).toContain('onPress={openAstria}');
+    expect(cards).toContain("router.push('/lecture-main')");
+    for (const name of ['astria', 'terra']) {
+      const file = name + '.webp';
+      expect(cards).toContain('assets/images/' + file);
+      expect(readFileSync('assets/images/' + file).equals(readFileSync('site-wordpress/c127-accueil/img/' + file))).toBe(true);
+    }
+  });
+});
