@@ -5,7 +5,7 @@ name: iOS Accueil Portail – TestFlight uniquement
 # Envoi autorisé, isolé sur cette branche de test.
 on:
   push:
-    branches: [test/testflight-accueil-lune-20261217]
+    branches: [test/testflight-pictos-20261217]
 permissions:
   contents: read
 

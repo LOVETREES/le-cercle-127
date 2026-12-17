@@ -18,3 +18,18 @@ describe('liens vers les lectures (audit N03)', () => {
     expect(readFileSync('src/app/menu.tsx', 'utf8')).toContain("router.push('/mes-lectures')");
   });
 });
+
+describe('barre illustrée du Cercle', () => {
+  it('conserve les cinq pictogrammes et la lune Rêve au centre', () => {
+    const tabs = readFileSync('src/app/(tabs)/_layout.tsx', 'utf8');
+    const order = Array.from(tabs.matchAll(/<Tabs\.Screen name="([^"]+)"/g), m => m[1])
+      .filter(name => name !== 'lectures');
+    expect(order).toEqual(['index', 'oracle', 'reve', 'grimoire', 'symboles']);
+    for (const name of order) {
+      const file = 'assets/images/nav-' + (name === 'index' ? 'accueil' : name) + '.png';
+      expect(tabs).toContain(file);
+      expect(statSync(file).size).toBeGreaterThan(0);
+    }
+    expect(tabs).toContain('source={tab.icon}');
+  });
+});
