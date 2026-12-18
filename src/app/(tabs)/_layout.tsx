@@ -89,7 +89,8 @@ const st = StyleSheet.create({
     paddingTop: space.xs,
   },
   item: { flex: 1, alignItems: 'center', justifyContent: 'flex-end', gap: space.xxs, minHeight: 92, paddingTop: space.xs, paddingBottom: space.xs },
-  indicator: { position: 'absolute', top: -8, width: 22, height: 2, backgroundColor: colors.gold, borderRadius: 1 },
+  // Posé exactement sur le filet doré du haut de la barre (et non au-dessus du contenu).
+  indicator: { position: 'absolute', top: -(space.xs + 1.5), width: 22, height: 2, backgroundColor: colors.gold, borderRadius: 1 },
   icon: { width: 30, height: 31 },
   label: { fontFamily: fonts.bodyMedium, fontSize: textSize.xs, color: '#c9c3e8' },
   centerWrap: {

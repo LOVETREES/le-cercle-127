@@ -5,7 +5,7 @@ import * as Notifications from 'expo-notifications';
 import { router, Stack, type ErrorBoundaryProps } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Platform, Pressable, Text, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
@@ -53,9 +53,18 @@ function Root() {
   });
   const loaded = ready && (fontsLoaded || Boolean(fontError));
 
+  // Premier lancement : savoir avant d’afficher quoi que ce soit si Oni doit se présenter,
+  // pour ne jamais laisser l’accueil apparaître une fraction de seconde avant la rencontre.
+  const [welcomed, setWelcomed] = useState<boolean | null>(null);
   useEffect(() => {
-    if (loaded) SplashScreen.hideAsync().catch(() => undefined);
-  }, [loaded]);
+    wasWelcomed().then(setWelcomed, () => setWelcomed(true));
+  }, []);
+  const meetOni = loaded && unlocked && welcomed === false;
+  const presented = useRef(false);
+
+  useEffect(() => {
+    if (loaded && !meetOni) SplashScreen.hideAsync().catch(() => undefined);
+  }, [loaded, meetOni]);
 
   // Un toucher sur le rappel du matin ouvre directement l'écran « Rêve ».
   useEffect(() => {
@@ -64,19 +73,18 @@ function Root() {
     return () => sub.remove();
   }, [unlocked]);
 
-  // Premier lancement : Oni se présente (une seule fois, on peut la passer).
+  // Oni se présente (une seule fois, on peut la passer) : l’écran de lancement reste affiché
+  // jusqu’à ce que la rencontre soit en place, puis s’efface directement sur elle.
   useEffect(() => {
-    if (!loaded || !unlocked) return;
-    let active = true;
-    wasWelcomed().then((w) => {
-      if (active && !w) setTimeout(() => router.push('/rencontre'), 50);
-    }, () => undefined);
-    return () => {
-      active = false;
-    };
-  }, [loaded, unlocked]);
+    if (!meetOni || presented.current) return;
+    presented.current = true;
+    let opened = false;
+    const open = setTimeout(() => { opened = true; router.push('/rencontre'); }, 50);
+    const reveal = setTimeout(() => SplashScreen.hideAsync().catch(() => undefined), 450);
+    return () => { clearTimeout(open); clearTimeout(reveal); if (!opened) presented.current = false; };
+  }, [meetOni]);
 
-  if (!loaded) return null;
+  if (!loaded || welcomed === null) return null;
 
   return (
     <AccessContext.Provider value={access}>
@@ -107,7 +115,7 @@ function Root() {
           <Stack.Screen name="journal-intime" options={{ title: 'Journal intime', headerShown: false }} />
           <Stack.Screen name="oracle-labo" options={{ title: 'Laboratoire', headerShown: false }} />
           <Stack.Screen name="oracle-natif" options={{ title: 'Oracle 127', headerShown: false }} />
-          <Stack.Screen name="rencontre" options={{ headerShown: false, presentation: 'fullScreenModal', gestureEnabled: false }} />
+          <Stack.Screen name="rencontre" options={{ headerShown: false, presentation: 'fullScreenModal', animation: 'fade', gestureEnabled: false }} />
           <Stack.Screen name="connaissance" options={{ title: 'Faisons connaissance', headerShown: false }} />
           <Stack.Screen name="chemin" options={{ title: 'Mon chemin', headerShown: false }} />
           <Stack.Screen name="conversation" options={{ title: 'Conversation', headerShown: false }} />

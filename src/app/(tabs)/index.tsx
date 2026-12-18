@@ -125,6 +125,8 @@ export default function Home() {
   const columns = fontScale > 1.65 ? 1 : pageWidth < 375 || fontScale > 1.1 ? 2 : 3;
   const tileSize = Math.floor((pageWidth - 2 * space.md - (columns - 1) * space.sm) / columns);
   const titleSize = Math.min(27, (pageWidth - 32) / 12.5);
+  // « Bon après-midi » doit tenir entière à côté de la Lune, y compris sur le web (sans réduction automatique).
+  const greetingSize = Math.min(34, (pageWidth - 2 * space.md - 112) / 7.4);
   const opening = useLocalDraft(draftKey(palmOwnerFor(isDemo, user?.id), 'home'));
   const [openingBusy, setOpeningBusy] = useState(false);
   const [openingError, setOpeningError] = useState(false);
@@ -218,12 +220,13 @@ export default function Home() {
           <View style={st.welcome}>
             <View style={st.hello}>
               <Text style={st.date}>{date}</Text>
-              <Text style={st.greeting} numberOfLines={1} adjustsFontSizeToFit>{t(greetingKey(now))}</Text>
+              <Text style={[st.greeting, { fontSize: greetingSize }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>{t(greetingKey(now))}</Text>
             </View>
             <Pressable style={st.skyMoon} onPress={openMoon} accessibilityRole="link"
               accessibilityLabel={t('La Lune : {phase}, {percent} % éclairée. Découvrir le symbole.', { phase, percent: moon.illuminated })}>
               <MoonPhase fraction={moon.fraction} waxing={moon.waxing} size={36} />
-              <Text style={st.skyText}>{phase} · {moon.illuminated} %</Text>
+              <Text style={st.skyText} numberOfLines={2}>{phase}</Text>
+              <Text style={st.skyPercent}>{moon.illuminated} %</Text>
             </Pressable>
           </View>
           <Text style={[st.heroTitle, { fontSize: titleSize }]} accessibilityRole="header"
@@ -322,9 +325,10 @@ const st = StyleSheet.create({
   welcome: { width: '100%', flexDirection: 'row', alignItems: 'center', paddingHorizontal: space.md, gap: space.sm, marginTop: 12 },
   hello: { flex: 1, gap: space.xs },
   date: { fontFamily: fonts.bodyBold, fontSize: 11, letterSpacing: 1.3, textTransform: 'uppercase', color: colors.muted },
-  greeting: { fontFamily: fonts.title, fontSize: 36, color: colors.text },
-  skyMoon: { maxWidth: '43%', alignItems: 'center', gap: 5, minHeight: 44 },
-  skyText: { fontFamily: fonts.bodyMedium, color: GOLD, fontSize: 11, textAlign: 'center' },
+  greeting: { fontFamily: fonts.title, color: colors.text },
+  skyMoon: { width: 104, alignItems: 'center', gap: 2, minHeight: 44 },
+  skyText: { fontFamily: fonts.bodyMedium, color: GOLD, fontSize: 11, lineHeight: 14, textAlign: 'center', marginTop: 3 },
+  skyPercent: { fontFamily: fonts.bodyMedium, color: colors.muted, fontSize: 11, fontVariant: ['tabular-nums'] },
   heroTitle: { width: '100%', fontFamily: fonts.title, color: colors.gold, paddingHorizontal: space.md, marginTop: 2, marginBottom: 12 },
   actions: { width: '100%', paddingHorizontal: space.md, gap: 10 },
   dream: { minHeight: 52, borderRadius: radius.pill, backgroundColor: GOLD, justifyContent: 'center', paddingHorizontal: space.ms, paddingVertical: 8 },
