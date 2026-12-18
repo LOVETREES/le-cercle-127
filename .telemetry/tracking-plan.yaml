@@ -1,6 +1,6 @@
 meta:
   product: "Le Cercle 127 (app)"
-  version: "1.0.0"
+  version: "1.0.1"
   created: 2026-12-18
   updated: 2026-12-18
   owner: "Le Cercle 127"
@@ -29,7 +29,7 @@ super_properties:                     # jointes à chaque événement
   - { name: platform, type: string, enum: [ios, android, web], required: true }
   - { name: app_version, type: string, required: true }
   - { name: locale, type: string, enum: [fr, en, es, it, de], required: true }
-  - { name: access_state, type: string, enum: [trial, owned, expired, free], required: true }
+  - { name: access_state, type: string, enum: [trial, owned, expired, none], required: true }
   - { name: days_since_install, type: integer, required: true }
 
 groups: []                            # B2C : pas de hiérarchie de groupes
@@ -58,7 +58,6 @@ events:
     description: Un rêve est enregistré (premier geste de valeur).
     properties:
       - { name: is_first, type: boolean, required: true }
-      - { name: input_method, type: string, enum: [typed, voice], required: true }
       - { name: length_bucket, type: string, enum: [short, medium, long], required: true }  # < 200, < 1000, ≥ 1000 caractères
     expected_frequency: daily
   - name: dream_reading.received
@@ -66,7 +65,7 @@ events:
     description: Réponse d'Oni à une demande de lecture.
     properties:
       - { name: is_first, type: boolean, required: true }
-      - { name: outcome, type: string, enum: [read, support, quota, unavailable], required: true }
+      - { name: outcome, type: string, enum: [read, support, queued, already_requested], required: true }
     expected_frequency: daily
   - name: sister.opened
     category: core_value
@@ -86,7 +85,7 @@ events:
     category: core_value
     description: Un rituel de soin est terminé (sans contenu).
     properties:
-      - { name: ritual_type, type: string, enum: [emotion_checkin, palm_reading, oracle_draw, journal_entry, night_after_nightmare], required: true }
+      - { name: ritual_type, type: string, enum: [emotion_checkin, palm_reading, oracle_draw], required: true }
     expected_frequency: daily
 
   # -- Configuration --

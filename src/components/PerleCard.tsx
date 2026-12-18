@@ -5,6 +5,7 @@ import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Body, Card, Eyebrow, GoldButton, Notice } from './ui';
 import { api, type PerleStatus } from '../lib/api';
 import { buyPerle, loadPerleOffer, perleAvailable, type PerleOffer } from '../lib/perle';
+import { track } from '../lib/analytics';
 import { addPendingPerle, consentsComplete, listPendingPerles, pickPerleProduct, removePendingPerle, type PerleConsents } from '../lib/perle-logic';
 import { colors, fonts, space, textSize } from '../lib/theme';
 import { t } from '../i18n';
@@ -70,6 +71,7 @@ export function PerleCard({ dreamId, userId, token }: { dreamId: string; userId:
     try {
       const bought = await buyPerle(userId, offer);
       if (!bought) return;
+      void track('access.purchased', { product: bought.productId });
       const claim = { dreamId, productId: bought.productId, transactionId: bought.transactionId, at: new Date().toISOString() };
       await addPendingPerle(claim);
       try {

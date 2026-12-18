@@ -6,15 +6,17 @@ import { router, Stack, type ErrorBoundaryProps } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useRef, useState } from 'react';
-import { Platform, Pressable, Text, View } from 'react-native';
+import { AppState, Platform, Pressable, Text, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { installCrashGuard } from '../lib/crash';
-import { I18nProvider } from '../i18n/provider';
+import { I18nProvider, useLanguage } from '../i18n/provider';
 import { SessionProvider, useSession } from '../lib/session';
 import { colors, fonts, radius, space, textSize } from '../lib/theme';
 import { AccessContext, useStoreAccess } from '../lib/use-store-access';
 import { wasWelcomed } from '../lib/welcome';
+import { setAnalyticsContext, trackDailyOpen } from '../lib/analytics';
+import { accessLabel } from '../lib/analytics-logic';
 import { t } from '../i18n';
 
 SplashScreen.preventAutoHideAsync().catch(() => undefined);
@@ -69,9 +71,28 @@ function Root() {
   // Un toucher sur le rappel du matin ouvre directement l'écran « Rêve ».
   useEffect(() => {
     if (Platform.OS === 'web' || !unlocked) return;
-    const sub = Notifications.addNotificationResponseReceivedListener(() => router.navigate('/reve'));
+    const sub = Notifications.addNotificationResponseReceivedListener(() => {
+      void trackDailyOpen('morning_reminder');
+      router.navigate('/reve');
+    });
     return () => sub.remove();
   }, [unlocked]);
+
+  // Mesure anonyme : contexte (accès, langue) et une ouverture par jour au plus.
+  const { lang } = useLanguage();
+  useEffect(() => {
+    setAnalyticsContext({ access_state: accessLabel(access.state, Platform.OS === 'ios'), locale: lang });
+  }, [access.state, lang]);
+  const accessKnown = access.state !== 'checking';
+  useEffect(() => {
+    if (!loaded || !accessKnown) return;
+    // Laisser au toucher sur le rappel le temps d'arriver en premier, pour l'attribuer.
+    const first = setTimeout(() => { void trackDailyOpen('direct'); }, 1500);
+    const sub = AppState.addEventListener('change', (s) => {
+      if (s === 'active') setTimeout(() => { void trackDailyOpen('direct'); }, 1500);
+    });
+    return () => { clearTimeout(first); sub.remove(); };
+  }, [loaded, accessKnown]);
 
   // Oni se présente (une seule fois, on peut la passer) : l’écran de lancement reste affiché
   // jusqu’à ce que la rencontre soit en place, puis s’efface directement sur elle.

@@ -1317,4 +1317,6 @@ export const de: Record<string, string> = {
   "Après l’essai, l’accès au journal, aux lectures et aux outils du Cercle nécessite cet achat. Tes données sont conservées.": "Nach der Testphase ist dieser Kauf für den Zugang zu Tagebuch, Deutungen und Werkzeugen erforderlich. Deine Daten bleiben erhalten.",
   "Restaurer mes achats": "Käufe wiederherstellen",
   "Si tu as déjà acheté l’app, ton accès reste inclus.": "Wenn du die App bereits gekauft hast, behältst du den vollen Zugang.",
+  "Statistiques anonymes": "Anonyme Statistiken",
+  "Aide à améliorer l’app. Jamais le contenu de tes rêves ni tes émotions.": "Hilft, die App zu verbessern. Niemals der Inhalt deiner Träume oder deine Gefühle.",
 };

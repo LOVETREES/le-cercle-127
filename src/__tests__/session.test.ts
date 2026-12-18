@@ -10,6 +10,7 @@ const mocks = vi.hoisted(() => ({
   api: { privacy: vi.fn(), login: vi.fn(), register: vi.fn(), logout: vi.fn(), createDream: vi.fn(), listDreams: vi.fn(), deleteDream: vi.fn(), deleteAccount: vi.fn(), requestOniReading: vi.fn(), requestDailyReading: vi.fn() },
   clearVoice: vi.fn(),
 }));
+vi.mock('../lib/analytics', () => ({ track: vi.fn(async () => undefined), trackDream: vi.fn(async () => undefined), trackReading: vi.fn(async () => undefined), trackAccessChange: vi.fn(async () => undefined), setAnalyticsContext: vi.fn(), resetAnalytics: vi.fn(async () => undefined) }));
 vi.mock('../lib/api', () => ({ api: mocks.api, ApiError: class extends Error { constructor(message: string, public status: number) { super(message); } } }));
 vi.mock('../lib/voice-notes', () => ({ clearVoiceNotes: mocks.clearVoice }));
 vi.mock('../lib/reminders', () => ({ DEFAULT_REMINDER: { enabled: false, hour: 7, minute: 30 }, saveReminder: vi.fn(async () => true) }));

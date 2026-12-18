@@ -6,6 +6,7 @@ import { Alert, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, View 
 import { Body, Card, Eyebrow, Notice, OutlineButton, SiteFooter, Title } from '../components/ui';
 import { clearLastError, clearWebError, readLastError, readWebError, type LastError, type WebError } from '../lib/crash';
 import { DEFAULT_REMINDER, loadReminder, saveReminder, type Reminder } from '../lib/reminders';
+import { track } from '../lib/analytics';
 import { useSession } from '../lib/session';
 import { colors, fonts, radius, space, textSize } from '../lib/theme';
 import { t } from '../i18n';
@@ -43,7 +44,10 @@ export default function Compte() {
     if (!ok) {
       setReminder({ ...next, enabled: false });
       setNotice({ tone: 'error', text: 'Les notifications sont refusées. Autorise-les dans les réglages du téléphone.' });
-    } else setNotice(null);
+    } else {
+      setNotice(null);
+      if (next.enabled !== reminder.enabled) void track('reminder.updated', { is_enabled: next.enabled });
+    }
   };
 
   const runAccountAction = async (action: () => Promise<void>, message: string) => {

@@ -19,6 +19,7 @@ import { recordGesture } from '../lib/rituel';
 import { listGestes, recordGeste } from '../lib/labyrinthe/store';
 import { parisDayKey } from '../lib/oracle/engine';
 import { KEYS, local } from '../lib/storage';
+import { track } from '../lib/analytics';
 import { colors, fonts, radius, space, textSize } from '../lib/theme';
 import { t } from '../i18n';
 
@@ -230,6 +231,7 @@ export default function OracleNatif() {
     setDraw(d);
     setDoneToday(true);
     recordTodaysDraw(d, intent).catch(() => undefined);
+    void track('ritual.completed', { ritual_type: 'oracle_draw' });
     qPromise.current = null;
     setMore(false);
     setSaved(false);

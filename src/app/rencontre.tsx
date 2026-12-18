@@ -11,6 +11,7 @@ import Svg, { Circle, Path } from 'react-native-svg';
 import { AGE_RANGES, DREAM_HABITS, EMPTY_PROFILE, readDreamer, saveDreamer, type DreamerProfile } from '../lib/dreamer';
 import { LIFE_AREAS } from '../lib/oni-questions';
 import { markWelcomed } from '../lib/welcome';
+import { track } from '../lib/analytics';
 import { colors, fonts, radius, space, textSize } from '../lib/theme';
 import { t } from '../i18n';
 
@@ -73,6 +74,7 @@ export default function Rencontre() {
   const name = p.name?.trim();
 
   const later = async () => {
+    void track('onboarding.completed', { outcome: 'skipped', last_step: step, topics_count: topics.length });
     await markWelcomed();
     router.back();
   };
@@ -85,6 +87,7 @@ export default function Rencontre() {
       age: topics.includes('age') ? p.age : undefined,
       use: 'lectures',
     });
+    void track('onboarding.completed', { outcome: toDream ? 'completed_to_dream' : 'completed_to_app', last_step: step, topics_count: topics.length });
     await markWelcomed();
     router.back();
     if (toDream) router.navigate('/reve');

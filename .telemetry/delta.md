@@ -28,3 +28,8 @@ Aucun : rien n'est suivi aujourd'hui.
 - Ajouter l'interrupteur « Statistiques anonymes » dans Paramètres et la mention dans la politique de confidentialité.
 - Mettre à jour l'étiquette de confidentialité App Store et la section « Sécurité des données » de Google Play **avant** de soumettre la version qui envoie les événements.
 - Ne pas mêler à la 1.0.13 en revue : cible 1.0.14.
+
+## Mise en œuvre (18 décembre 2026, branche claude/accueil-parcours)
+Les 14 événements sont branchés : `src/lib/analytics.ts` (envoi HTTPS direct vers l'API /batch/ de PostHog UE, sans SDK, file locale de 100 événements au plus) et `src/lib/analytics-logic.ts` (règles pures, testées).
+Ajustements du plan (v1.0.1) : `input_method` retiré (inconnu au moment de l'enregistrement), issues de lecture alignées sur le serveur (`queued`, `already_requested`), `ritual_type` limité aux trois rituels réellement branchés.
+Inactif tant que `expo.extra.posthogKey` est absente d'app.json. Sur le web (PWA), la configuration n'est pas embarquée : rien n'est envoyé.

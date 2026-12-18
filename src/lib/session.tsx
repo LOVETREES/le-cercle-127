@@ -19,6 +19,8 @@ import { clearVoiceNotes } from './voice-notes';
 import { DEFAULT_REMINDER, saveReminder } from './reminders';
 import { clearLastError, clearWebError } from './crash';
 import { t } from '../i18n';
+import { resetAnalytics, setAnalyticsContext, track, trackDream, trackReading } from './analytics';
+import { lengthBucket } from './analytics-logic';
 
 type SessionState = {
   ready: boolean;
@@ -226,6 +228,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
 
   // Les lectures de la main suivent la personne : démonstration, non connectée ou compte.
   setPalmOwner(palmOwnerFor(isDemo, user?.id));
+  setAnalyticsContext({ demo: isDemo });
 
   const value = useMemo<SessionState>(
     () => ({
@@ -243,7 +246,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         await persistDrafts([]);
         await clearVoiceNotes();
         await saveReminder(DEFAULT_REMINDER);
-        await Promise.all([clearLastError(), clearWebError()]);
+        await Promise.all([clearLastError(), clearWebError(), resetAnalytics()]);
         await local.remove([KEYS.cache, KEYS.journal, KEYS.pendingTranscript, KEYS.presenceDays]);
         await clearPalmReadings(palmOwnerFor(false, user?.id));
         await clearEmotions(palmOwnerFor(false, user?.id));
@@ -273,11 +276,13 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       async signIn(email, password) {
         const s = await api.login(email, password);
         await startSession(s.token, s.user);
+        void track('account.connected', {});
       },
       async signUp(pseudonym, email, password, ageConfirmed) {
         const s = await api.register({ pseudonym, email, password, ageConfirmed });
         if (!s) return 'created';
         await startSession(s.token, s.user);
+        void track('account.connected', {});
         return 'signed-in';
       },
       async signOut() {
@@ -313,7 +318,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
           await clearLocalDrafts(deletedOwner);
           await clearLabyrinthe(deletedOwner);
           await saveReminder(DEFAULT_REMINDER);
-          await Promise.all([clearLastError(), clearWebError()]);
+          await Promise.all([clearLastError(), clearWebError(), resetAnalytics()]);
         } catch {
           throw new Error(t('Le compte a été supprimé sur le serveur. Réessaie « Effacer les données de cet appareil » pour terminer le nettoyage local.'));
         }
@@ -345,6 +350,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         const next = [scopedDraft, ...draftsRef.current];
         await persistDrafts(next);
         if (token && user?.id) void sync(token, user.id);
+        void trackDream(lengthBucket(input.story));
         return scopedDraft;
       },
       async removeDream(id) {
@@ -369,6 +375,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
           const next = oniRequested.includes(id) ? oniRequested : [...oniRequested, id];
           setOniRequested(next);
           await local.setJson(KEYS.oniRequested, next);
+          void trackReading(status === 'deja_demandee' ? 'already_requested' : 'queued');
           return { status, afterDaily };
         };
         // Une lecture immédiate par jour ; ensuite, la lecture relue avant envoi (sous 48 h).
@@ -377,10 +384,17 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         if (daily.status === 'lue') {
           await markDailyReadingUsed();
           void sync(token, user.id);
+          void trackReading('read');
           return daily;
         }
-        if (daily.status === 'accompagnement') return daily;
-        if (daily.status === 'deja_demandee') return { status: 'deja_demandee' };
+        if (daily.status === 'accompagnement') {
+          void trackReading('support');
+          return daily;
+        }
+        if (daily.status === 'deja_demandee') {
+          void trackReading('already_requested');
+          return { status: 'deja_demandee' };
+        }
         if (daily.status === 'quota') {
           await markDailyReadingUsed();
           return deferred(true);

@@ -4,6 +4,7 @@ import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { t } from '../i18n';
 import { todaysDraw, recordTodaysDraw } from '../lib/oracle/daily';
+import { track } from '../lib/analytics';
 import { drawFrom, type Draw } from '../lib/oracle/engine';
 import { LAME_IMAGES } from '../lib/oracle/images';
 import { lameText } from '../lib/oracle/localize';
@@ -37,7 +38,10 @@ export function OracleExpress({ onDraw }: { onDraw: () => void }) {
     try {
       const existing = await todaysDraw();
       const next = existing ?? drawFrom('jour', undefined, '');
-      if (!existing) await recordTodaysDraw(next);
+      if (!existing) {
+        await recordTodaysDraw(next);
+        void track('ritual.completed', { ritual_type: 'oracle_draw' });
+      }
       setDraw(next);
       await recordGesture('carte');
       onDraw();

@@ -8,6 +8,7 @@ import { WebView as RNWebView } from 'react-native-webview';
 import { saveWebError } from '../lib/crash';
 import { lastPalmScript, storePalmMessage } from '../lib/palm';
 import { recordSister, sisterFromMessage } from '../lib/portes';
+import { track } from '../lib/analytics';
 import { isOracleReveal, isPalmSeance, recordGesture } from '../lib/rituel';
 import { decideNavigation, decidePageRequest, injectedScript, nativeRouteFor, siteUrl } from '../lib/webpage';
 import { colors, fonts, space, textSize } from '../lib/theme';
@@ -212,7 +213,7 @@ function SitePageContent({ path }: { path: string }) {
           // Une pratique avec une Sœur (conversation, demande) ouvre sa porte dans le Grimoire.
           const sister = sisterFromMessage(data);
           if (sister) { recordSister(sister).catch(() => undefined); return; }
-          storePalmMessage(data).then((r) => { if (r === 'ignored') saveWebError(data); else if (r === 'new') setPalmSaved(true); }, () => saveWebError(data));
+          storePalmMessage(data).then((r) => { if (r === 'ignored') saveWebError(data); else if (r === 'new') { setPalmSaved(true); void track('ritual.completed', { ritual_type: 'palm_reading' }); } }, () => saveWebError(data));
         }}
         allowsBackForwardNavigationGestures
         sharedCookiesEnabled={false}

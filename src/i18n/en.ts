@@ -1317,4 +1317,6 @@ export const en: Record<string, string> = {
   "Après l’essai, l’accès au journal, aux lectures et aux outils du Cercle nécessite cet achat. Tes données sont conservées.": "After the trial, this purchase is required to access the journal, readings and tools. Your data is kept.",
   "Restaurer mes achats": "Restore purchases",
   "Si tu as déjà acheté l’app, ton accès reste inclus.": "If you already bought the app, you keep full access.",
+  "Statistiques anonymes": "Anonymous statistics",
+  "Aide à améliorer l’app. Jamais le contenu de tes rêves ni tes émotions.": "Helps improve the app. Never the content of your dreams or your emotions.",
 };

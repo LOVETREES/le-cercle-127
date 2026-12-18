@@ -21,6 +21,8 @@ import { useSession } from '../../lib/session';
 import { KEYS, local } from '../../lib/storage';
 import { colors, fonts, radius, sisters, space, textSize, tint } from '../../lib/theme';
 import { useLocalDraft } from '../../lib/use-local-draft';
+import { track } from '../../lib/analytics';
+import { isSister } from '../../lib/analytics-logic';
 
 type Icon = ComponentProps<typeof MaterialCommunityIcons>['name'];
 const LOGO = require('../../../assets/images/header-logo.png');
@@ -92,7 +94,8 @@ function SisterTiles({ cards, tileSize, compact }: { cards: SisterCards; tileSiz
   return (
     <>
       {tiles.map(({ slug, image, name }) => {
-        const { label, open, disabled } = cards[slug];
+        const { label, open: openCard, disabled } = cards[slug];
+        const open = () => { void track('sister.opened', { sister: slug, mode: 'feature' }); openCard(); };
         const color = sisters[slug];
         return (
           <Pressable key={slug} testID={`home-sister-${slug}`} accessibilityRole={slug === 'naia' ? 'button' : 'link'}
@@ -263,7 +266,10 @@ export default function Home() {
             <View style={st.talkRow}>
               {SISTERS.map(sister => <Pressable key={sister.slug} accessibilityRole="link"
                 accessibilityLabel={t('Parler à {v0}', { v0: sister.name })}
-                onPress={() => router.push({ pathname: '/conversation', params: { sister: sister.slug } })}
+                onPress={() => {
+                  if (isSister(sister.slug)) void track('sister.opened', { sister: sister.slug, mode: 'conversation' });
+                  router.push({ pathname: '/conversation', params: { sister: sister.slug } });
+                }}
                 style={({ pressed }) => [st.talkItem, pressed && st.pressed]}>
                 <Image source={sister.image} style={[st.talkAvatar, { borderColor: sisters[sister.slug] }]} accessible={false} />
                 <Text style={[st.talkName, { color: sisters[sister.slug] }]} numberOfLines={1}>{sister.name}</Text>

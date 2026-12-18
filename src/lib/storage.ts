@@ -70,4 +70,6 @@ export const KEYS = {
   gestes: 'c127.gestes-faits',
   oracleQuantum: 'c127.oracle-quantique',
   demoPendingTranscript: 'c127.demo-pending-transcript',
+  analytics: 'c127.statistiques-anonymes',
+  analyticsQueue: 'c127.statistiques-file',
 } as const;

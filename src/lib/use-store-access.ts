@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState, createContext } from 'react';
 import { AppState, Platform } from 'react-native';
 
 import { accessState, TRIAL_MS, type AccessState, type Receipt } from './access';
+import { trackAccessChange } from './analytics';
 
 type Store = {
   addListener(event: 'accessChanged', listener: () => void): { remove(): void };
@@ -24,6 +25,7 @@ export function useStoreAccess() {
   const [message, setMessage] = useState<Message>(null);
   const running = useRef(false);
   const again = useRef(false);
+  const lastState = useRef<AccessState>(ios ? 'checking' : 'owned');
 
   const run = useCallback(async (action: Action, price = '') => {
     if (!ios) return;
@@ -45,8 +47,12 @@ export function useStoreAccess() {
         again.current = false;
         const receipt = action === 'restore' ? await store.restore() : await store.access();
         const restored = action === 'restore';
+        const done = action;
         action = 'check';
         const state = accessState(receipt, Date.now());
+        const trialStart = receipt.trial !== undefined && Number.isFinite(Number(receipt.trial)) ? Number(receipt.trial) : undefined;
+        void trackAccessChange(lastState.current, state, trialStart, done);
+        lastState.current = state;
         if (state === 'active' || state === 'owned' || state === 'unknown') {
           setSnapshot({ state, deadline: state === 'active' ? Number(receipt.trial) + TRIAL_MS : undefined });
         } else {

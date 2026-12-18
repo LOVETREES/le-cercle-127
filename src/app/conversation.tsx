@@ -9,6 +9,8 @@ import { t } from '../i18n';
 import { api } from '../lib/api';
 import { SISTERS } from '../lib/content';
 import { recordSister } from '../lib/portes';
+import { track } from '../lib/analytics';
+import { isSister } from '../lib/analytics-logic';
 import { explicitCrisis } from '../lib/renouveau';
 import { colors, fonts, radius, space, textSize } from '../lib/theme';
 
@@ -40,6 +42,7 @@ function ConversationForSister({ slug }: { slug?: string }) {
       setMessages((old) => [...old, { role: 'user', content: message }, { role: 'assistant', content: result.answer }]);
       setText('');
       recordSister(sister.slug).catch(() => undefined);
+      if (isSister(sister.slug)) void track('sister_message.sent', { sister: sister.slug, turn_index: messages.length / 2 + 1 });
     } catch (e) {
       setError(e instanceof Error ? e.message : t('La conversation est momentanément indisponible.'));
     } finally { lock.current = false; setBusy(false); }

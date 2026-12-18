@@ -1,13 +1,14 @@
 import Constants from 'expo-constants';
 import { router } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
-import { useState } from 'react';
-import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { Linking, Pressable, StyleSheet, Switch, Text, View } from 'react-native';
 
 import { Screen, Title } from '../components/ui';
 import { LANGUAGES, t } from '../i18n';
 import { useLanguage } from '../i18n/provider';
 import { readWebError } from '../lib/crash';
+import { analyticsConfigured, analyticsOptedOut, setAnalyticsOptOut } from '../lib/analytics';
 import { useSession } from '../lib/session';
 import { colors, fonts, radius, space, textSize } from '../lib/theme';
 
@@ -33,6 +34,12 @@ export default function Parametres() {
   const [choosing, setChoosing] = useState(false);
   const current = LANGUAGES.find((l) => l.code === lang) ?? LANGUAGES[0];
   const version = Constants.expoConfig?.version ?? '';
+  const [stats, setStats] = useState(true);
+  useEffect(() => { analyticsOptedOut().then((out) => setStats(!out), () => undefined); }, []);
+  const toggleStats = (on: boolean) => {
+    setStats(on);
+    setAnalyticsOptOut(!on).catch(() => setStats(!on));
+  };
 
   const report = async () => {
     const err = await readWebError().catch(() => undefined);
@@ -57,6 +64,17 @@ export default function Parametres() {
             </Pressable>
           ))}
         <Row icon="☾" tint="#a9c2f7" title={t('Rappel du matin')} subtitle={t('Une notification douce au réveil')} onPress={() => router.push('/compte')} />
+        {analyticsConfigured() ? (
+          <View style={st.row}>
+            <View style={[st.icon, { backgroundColor: '#b7d3c4' }]}><Text style={st.iconText}>∿</Text></View>
+            <View style={{ flex: 1 }}>
+              <Text style={st.title}>{t('Statistiques anonymes')}</Text>
+              <Text style={st.subtitle}>{t('Aide à améliorer l’app. Jamais le contenu de tes rêves ni tes émotions.')}</Text>
+            </View>
+            <Switch value={stats} onValueChange={toggleStats} accessibilityLabel={t('Statistiques anonymes')}
+              trackColor={{ true: colors.goldSoft, false: 'rgba(255,255,255,0.2)' }} />
+          </View>
+        ) : null}
       </View>
 
       <Text style={st.section}>{t('Compte')}</Text>

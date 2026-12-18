@@ -9,6 +9,7 @@ import { dayKey } from '../lib/insights';
 import { useSession } from '../lib/session';
 import { EMOTIONS, emotionOf, lastSevenDays, listEmotions, recordEmotion, type EmotionEntry, type EmotionKey } from '../lib/naia';
 import { listPalmReadings, type PalmReading } from '../lib/palm';
+import { track } from '../lib/analytics';
 import { colors, fonts, radius, sisters, space, textSize, tint } from '../lib/theme';
 import { Card, GoldButton } from './ui';
 import { getLang, quote, t } from '../i18n';
@@ -169,7 +170,7 @@ export function NaiaCard({ onRecorded, folded = false }: { onRecorded?: () => vo
   const choose = async (key: EmotionKey) => {
     if (saving) return;
     setSaving(true); setSaveError(false);
-    try { const list = await recordEmotion(key); setEntries(list); setOpen(key); onRecorded?.(); }
+    try { const list = await recordEmotion(key); setEntries(list); setOpen(key); onRecorded?.(); void track('ritual.completed', { ritual_type: 'emotion_checkin' }); }
     catch { setSaveError(true); }
     finally { setSaving(false); }
   };

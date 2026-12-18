@@ -9,6 +9,7 @@ const store = vi.hoisted(() => ({
   access: vi.fn(), restore: vi.fn(), purchase: vi.fn(), prices: vi.fn(),
   addListener: vi.fn(), addEventListener: vi.fn(),
 }));
+vi.mock('../lib/analytics', () => ({ track: vi.fn(async () => undefined), trackDream: vi.fn(async () => undefined), trackReading: vi.fn(async () => undefined), trackAccessChange: vi.fn(async () => undefined), setAnalyticsContext: vi.fn(), resetAnalytics: vi.fn(async () => undefined) }));
 vi.mock('expo', () => ({ requireOptionalNativeModule: () => store }));
 vi.mock('react-native', () => ({ Platform: { OS: 'ios' }, AppState: store }));
 

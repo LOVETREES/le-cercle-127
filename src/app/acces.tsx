@@ -1,13 +1,21 @@
 import { router } from 'expo-router';
-import { useContext } from 'react';
+import { useContext, useEffect, useRef } from 'react';
 import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { t } from '../i18n';
 import { AccessContext } from '../lib/use-store-access';
+import { track } from '../lib/analytics';
 import { colors, fonts, radius, space } from '../lib/theme';
 
 export default function Acces() {
   const access = useContext(AccessContext);
+  const seen = useRef(false);
+  const viewState = access?.state;
+  useEffect(() => {
+    if (seen.current || !viewState || viewState === 'checking') return;
+    seen.current = true;
+    void track('paywall.viewed', { reason: viewState === 'expired' ? 'trial_expired' : viewState === 'eligible' ? 'first_launch' : 'unknown' });
+  }, [viewState]);
   if (!access || access.state === 'checking') {
     return <View style={[st.screen, st.center]}><ActivityIndicator color={colors.gold} /></View>;
   }
