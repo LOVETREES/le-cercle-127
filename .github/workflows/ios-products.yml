@@ -1,0 +1,43 @@
+name: iOS · Joindre les captures du simulateur aux deux achats iOS
+on:
+  push:
+    branches: [store/ios127-essai-3j-09]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  status:
+    if: github.event.created == true && github.repository == 'LOVETREES/le-cercle-127'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Vérifier les captures du simulateur
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/actions/jobs/154765822490/logs" > "$RUNNER_TEMP/qa.log"
+          python3 - <<'PY'
+          from pathlib import Path
+          import os,base64,hashlib
+          p=Path(os.environ['RUNNER_TEMP'])
+          log=(p/'qa.log').read_text(encoding="utf-8-sig")
+          for state,digest in {"eligible":"2c19836d30d93f24c5ccb92e907ff29a3d85d2a760c12bcc6f9431cd25bda8fe","expired":"c700f47c4d0a8fe38c3f400af93dc493ae86537f7783a0f44dbdc80225d1d6bb"}.items():
+              b=base64.b64decode(log.split('RENDER'+state+':')[1].splitlines()[0],validate=True)
+              assert hashlib.sha256(b).hexdigest()==digest
+              (p/(state+'.jpg')).write_bytes(b)
+          PY
+      - name: Client Expo
+        run: |
+          npm install --prefix "$RUNNER_TEMP/asc" --no-audit --no-fund --ignore-scripts eas-cli@28.5.0
+          cd "$RUNNER_TEMP/asc/node_modules"
+          node -p "require('./eas-cli/package.json').version"
+      - name: Joindre les captures du simulateur aux deux achats iOS
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+        run: NODE_PATH="$RUNNER_TEMP/asc/node_modules" node scripts/ios-products.cjs
