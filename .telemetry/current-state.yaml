@@ -1,0 +1,30 @@
+# Current State: greenfield (no tracking detected)
+# Scanned: 2026-12-18
+# Branch: claude/accueil-parcours (base : code du build iOS 67, version 1.0.13)
+# SDK: none
+
+events: []
+identity:
+  identify_calls: []
+  group_calls: []
+patterns:
+  naming_style: n/a
+  centralized: n/a
+
+# Signaux existants qui ne sont pas de l'analytics (observations) :
+local_signals:
+  - key: c127.presence-days        # jours de présence, stockés sur l'appareil uniquement
+    written_in: src/app/(tabs)/index.tsx
+    sent_to_server: false
+  - key: c127.oni-rencontre        # rencontre d'Oni vue ou passée
+    written_in: src/lib/welcome.ts
+    sent_to_server: false
+  - key: c127.last-error           # dernière erreur JS, visible dans « Mon compte »
+    written_in: src/lib/crash.ts
+    sent_to_server: false
+store_side_signals:
+  - StoreKit 2 (module natif CercleAccess) : date d'essai et achat, lus localement (src/lib/use-store-access.ts)
+  - Achats Android via RevenueCat (src/lib/perle.ts), clé absente de app.json
+privacy_posture:
+  - app.json : NSPrivacyTracking false, NSPrivacyTrackingDomains vide
+  - src/lib/app-html.ts retire les scripts de mesure du site (Jetpack Stats, Burst, Google Analytics, pixel Facebook) avant affichage dans la WebView
