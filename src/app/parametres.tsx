@@ -9,6 +9,7 @@ import { LANGUAGES, t } from '../i18n';
 import { useLanguage } from '../i18n/provider';
 import { readWebError } from '../lib/crash';
 import { analyticsConfigured, analyticsOptedOut, setAnalyticsOptOut } from '../lib/analytics';
+import { usePremiumAccess } from '../lib/premium';
 import { useSession } from '../lib/session';
 import { colors, fonts, radius, space, textSize } from '../lib/theme';
 
@@ -30,6 +31,7 @@ function Row({ icon, tint, title, subtitle, danger, onPress }: { icon: string; t
 // Paramètres : langue, compte et informations, au style du Cercle 127.
 export default function Parametres() {
   const { user } = useSession();
+  const premium = usePremiumAccess();
   const { lang, setLang } = useLanguage();
   const [choosing, setChoosing] = useState(false);
   const current = LANGUAGES.find((l) => l.code === lang) ?? LANGUAGES[0];
@@ -63,6 +65,11 @@ export default function Parametres() {
               {l.code === lang ? <Text style={{ color: colors.gold, fontSize: textSize.lg }}>✓</Text> : null}
             </Pressable>
           ))}
+        {premium.enabled ? (
+          <Row icon="✦" tint="#e8c987" title={t('Cercle Premium')}
+            subtitle={premium.premium ? t('Actif · gérer ou restaurer') : t('Oni chaque jour, Terra et les Sœurs')}
+            onPress={() => router.push({ pathname: '/premium', params: { depuis: 'menu' } })} />
+        ) : null}
         <Row icon="☾" tint="#a9c2f7" title={t('Rappel du matin')} subtitle={t('Une notification douce au réveil')} onPress={() => router.push('/compte')} />
         {analyticsConfigured() ? (
           <View style={st.row}>

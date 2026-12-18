@@ -8,6 +8,8 @@ import { splitContext } from '../../lib/oni-questions';
 import { useSession, type OniOutcome } from '../../lib/session';
 import { dailyReadingUsed } from '../../lib/oni-daily';
 import { PerleCard } from '../../components/PerleCard';
+import { countFreeReading, usePremiumAccess } from '../../lib/premium';
+import { freeReadingsLeft } from '../../lib/premium-logic';
 import { colors, fonts, radius, space, textSize } from '../../lib/theme';
 import { t } from '../../i18n';
 
@@ -29,6 +31,7 @@ function report(title: string) {
 export default function DreamDetail() {
   const { id, lire } = useLocalSearchParams<{ id: string; lire?: string }>();
   const { dreams, removeDream, exploreWithOni, oniEnabled, oniRequested, user, isDemo, token } = useSession();
+  const premium = usePremiumAccess();
   const dream = dreams.find((d) => d.id === id);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -44,6 +47,11 @@ export default function DreamDetail() {
 
   async function explore() {
     if (!dream) return;
+    // Sans abonnement, Oni offre quelques lectures pour découvrir, puis propose le Cercle Premium.
+    if (!premium.can('oni')) {
+      router.push({ pathname: '/premium', params: { depuis: 'oni' } });
+      return;
+    }
     // Consentement explicite à chaque envoi au service d'IA (politique de confidentialité).
     const ok = await ask(
       t('Demander une lecture à Oni ?'),
@@ -54,7 +62,12 @@ export default function DreamDetail() {
     setBusy(true);
     setError(null);
     try {
-      setOutcome(await exploreWithOni(dream.id, ok));
+      const result = await exploreWithOni(dream.id, ok);
+      setOutcome(result);
+      if (premium.enabled && !premium.premium && result.status === 'lue') {
+        await countFreeReading();
+        await premium.refreshUsed();
+      }
     } catch (e) {
       setError(e instanceof Error ? e.message : t('Oni n’a pas pu répondre pour le moment.'));
     } finally {
@@ -175,6 +188,13 @@ export default function DreamDetail() {
               : t('Une fois par jour, Oni te répond tout de suite, en une trentaine de secondes : des hypothèses et des questions, sans te dire quoi penser. Une personne du Cercle relit ensuite sa lecture.')}
           </Body>
           <GoldButton label={dailyUsed ? t('Demander une lecture relue') : t('Qu’en dit Oni ? Lecture immédiate')} onPress={explore} loading={busy} />
+          {premium.enabled && !premium.premium ? (
+            <Body muted style={{ fontSize: 12 }}>
+              {freeReadingsLeft(premium.used) > 0
+                ? t('Lectures offertes restantes : {n} sur 3. Ensuite, Oni fait partie du Cercle Premium.', { n: freeReadingsLeft(premium.used) })
+                : t('Tes lectures offertes sont utilisées : Oni fait partie du Cercle Premium.')}
+            </Body>
+          ) : null}
           {busy && !dailyUsed ? <Body muted style={{ fontSize: 12 }}>{t('Oni lit ton rêve…')}</Body> : null}
         </Card>
       ) : !dream.pending ? (

@@ -14,6 +14,7 @@ import { I18nProvider, useLanguage } from '../i18n/provider';
 import { SessionProvider, useSession } from '../lib/session';
 import { colors, fonts, radius, space, textSize } from '../lib/theme';
 import { AccessContext, useStoreAccess } from '../lib/use-store-access';
+import { PremiumContext, usePremium } from '../lib/premium';
 import { wasWelcomed } from '../lib/welcome';
 import { setAnalyticsContext, trackDailyOpen } from '../lib/analytics';
 import { accessLabel } from '../lib/analytics-logic';
@@ -43,9 +44,12 @@ export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
 }
 
 function Root() {
-  const { ready } = useSession();
+  const { ready, user } = useSession();
   const access = useStoreAccess();
-  const { unlocked } = access;
+  // Avec les abonnements, le journal reste libre : plus de barrière à l'entrée, l'abonnement ouvre Oni, Terra et les Sœurs.
+  const legacy = access.state === 'owned' ? 'owned' : access.state === 'active' ? 'active' : 'none';
+  const premium = usePremium(user ? String(user.id) : null, legacy);
+  const unlocked = premium.enabled || access.unlocked;
   const [fontsLoaded, fontError] = useFonts({
     CormorantGaramond_500Medium,
     CormorantGaramond_500Medium_Italic,
@@ -109,6 +113,7 @@ function Root() {
 
   return (
     <AccessContext.Provider value={access}>
+    <PremiumContext.Provider value={premium}>
       <StatusBar style="light" />
       <Stack
         screenOptions={{
@@ -144,11 +149,13 @@ function Root() {
           <Stack.Screen name="soeurs" options={{ title: 'Le Cercle des 7 Sœurs', headerShown: false }} />
           <Stack.Screen name="journal" options={{ title: 'Mon journal', headerShown: false }} />
           <Stack.Screen name="reve/[id]" options={{ title: 'Mon rêve' }} />
+          <Stack.Screen name="premium" options={{ headerShown: false, presentation: 'modal' }} />
         </Stack.Protected>
         <Stack.Screen name="compte" options={{ title: 'Mon compte' }} />
         <Stack.Screen name="connexion" options={{ title: 'Mon Grimoire', presentation: 'modal' }} />
         <Stack.Screen name="confidentialite" options={{ title: 'Confidentialité', headerShown: false }} />
       </Stack>
+    </PremiumContext.Provider>
     </AccessContext.Provider>
   );
 }

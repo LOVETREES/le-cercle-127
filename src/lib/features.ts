@@ -10,4 +10,10 @@ export const FEATURES = {
   // La Perle d'Oni en achat intégré Google Play (Android seulement) : ouverte dès que la clé RevenueCat
   // (extra.revenuecatAndroidKey) est renseignée et le produit créé dans la Play Console.
   perleAndroid: true,
+  // La même Perle sur iPhone (achats consommables perle_oni et perle_oni_bienvenue dans App Store Connect),
+  // avec la clé RevenueCat iOS (extra.revenuecatIosKey).
+  perleIos: false,
+  // Cercle Premium par abonnement (premium_mensuel, premium_annuel) : journal libre, Oni (après 3 lectures
+  // offertes), Terra et les Sœurs pour les abonnés. Faux : l'accès reste celui de la 1.0.13 (essai + achat unique).
+  subscriptions: false,
 } as const;

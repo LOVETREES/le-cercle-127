@@ -1,32 +1,21 @@
-// La Perle d'Oni en achat intégré (Google Play, via RevenueCat). Android seulement pour l'instant :
-// sur iPhone, l'offre reste masquée (règles d'Apple) jusqu'à l'achat intégré Apple.
-import Constants from 'expo-constants';
+// La Perle d'Oni en achat intégré (Google Play et App Store, via RevenueCat).
+// Sur iPhone, elle reste masquée tant que FEATURES.perleIos est faux et que la clé iOS manque.
 import { Platform } from 'react-native';
-import Purchases, { PRODUCT_CATEGORY, type PurchasesStoreProduct } from 'react-native-purchases';
+import { PRODUCT_CATEGORY, type PurchasesStoreProduct } from 'react-native-purchases';
 
 import { FEATURES } from './features';
 import { PERLE_PRODUCTS, type PerleProductId } from './perle-logic';
-
-const KEY: string | undefined = (Constants.expoConfig?.extra as { revenuecatAndroidKey?: string } | undefined)?.revenuecatAndroidKey;
+import { ensureRevenueCat, Purchases, revenuecatKey } from './revenuecat';
 
 /** L'offre peut-elle être montrée sur cet appareil ? */
 export function perleAvailable(): boolean {
-  return Platform.OS === 'android' && FEATURES.perleAndroid && !!KEY;
+  if (!revenuecatKey()) return false;
+  if (Platform.OS === 'android') return FEATURES.perleAndroid;
+  if (Platform.OS === 'ios') return FEATURES.perleIos;
+  return false;
 }
 
-let configuredFor: string | null = null;
-
-/** Relie les achats au compte du Cercle (identifiant WordPress), jamais à une adresse e-mail. */
-async function ensure(userId: string): Promise<void> {
-  if (!KEY) throw new Error('perle-indisponible');
-  const appUserID = `wp-${userId}`;
-  if (configuredFor === null) {
-    Purchases.configure({ apiKey: KEY, appUserID });
-  } else if (configuredFor !== appUserID) {
-    await Purchases.logIn(appUserID);
-  }
-  configuredFor = appUserID;
-}
+const ensure = (userId: string) => ensureRevenueCat(userId);
 
 export type PerleOffer = { productId: PerleProductId; price: string; product: PurchasesStoreProduct };
 
@@ -38,7 +27,7 @@ export async function loadPerleOffer(userId: string, productId: PerleProductId):
   return product ? { productId, price: product.priceString, product } : null;
 }
 
-/** Ouvre la fenêtre de paiement Google Play. Renvoie la transaction, ou null si la personne annule. */
+/** Ouvre la fenêtre de paiement de la boutique. Renvoie la transaction, ou null si la personne annule. */
 export async function buyPerle(userId: string, offer: PerleOffer): Promise<{ transactionId: string; productId: PerleProductId } | null> {
   await ensure(userId);
   try {

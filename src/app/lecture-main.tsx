@@ -11,6 +11,7 @@ import { Body, Card, Eyebrow, GoldButton, Notice, OutlineButton, Screen, Title }
 import { getLang, locale, t } from '../i18n';
 import { api } from '../lib/api';
 import { createDetailed, LINE_COLOR, LINE_LABEL, lineTimeline, listDetailed, SECTIONS, type DetailedReading, type Quota } from '../lib/palm-detailed';
+import { usePremiumGate } from '../lib/premium';
 import { useSession } from '../lib/session';
 import { colors, fonts, radius, space, textSize } from '../lib/theme';
 
@@ -67,6 +68,11 @@ function ReadingView({ item, onDelete }: { item: DetailedReading; onDelete: () =
 }
 
 export default function LectureMain() {
+  const allowed = usePremiumGate('terra');
+  return allowed ? <LectureMainScreen /> : null;
+}
+
+function LectureMainScreen() {
   const { token, isDemo } = useSession();
   const [items, setItems] = useState<DetailedReading[]>([]);
   const [quota, setQuota] = useState<Quota | null>(null);

@@ -13,11 +13,14 @@ import { track } from '../lib/analytics';
 import { isSister } from '../lib/analytics-logic';
 import { explicitCrisis } from '../lib/renouveau';
 import { colors, fonts, radius, space, textSize } from '../lib/theme';
+import { usePremiumGate } from '../lib/premium';
 
 type Message = { role: 'user' | 'assistant'; content: string };
 
 export default function Conversation() {
   const { sister: slug } = useLocalSearchParams<{ sister?: string }>();
+  const allowed = usePremiumGate('soeurs');
+  if (!allowed) return null;
   return <ConversationForSister key={slug ?? ''} slug={slug} />;
 }
 

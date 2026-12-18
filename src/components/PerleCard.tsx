@@ -1,6 +1,6 @@
-// La Perle d'Oni : lecture approfondie relue par une personne, achetée dans l'app (Google Play).
+// La Perle d'Oni : lecture approfondie relue par une personne, achetée dans l'app (Google Play ou App Store).
 import { useCallback, useEffect, useState } from 'react';
-import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Linking, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Body, Card, Eyebrow, GoldButton, Notice } from './ui';
 import { api, type PerleStatus } from '../lib/api';
@@ -111,7 +111,7 @@ export function PerleCard({ dreamId, userId, token }: { dreamId: string; userId:
           <Tick on={consents.withdrawal} onPress={() => setConsents({ ...consents, withdrawal: !consents.withdrawal })}>
             {t('Je demande que la lecture commence tout de suite et je renonce à mon droit de rétractation.')}
           </Tick>
-          <GoldButton label={t('Payer {v0} avec Google Play', { v0: offer.price })} onPress={pay} loading={busy} disabled={!consentsComplete(consents)} />
+          <GoldButton label={Platform.OS === 'ios' ? t('Payer {v0} avec l’App Store', { v0: offer.price }) : t('Payer {v0} avec Google Play', { v0: offer.price })} onPress={pay} loading={busy} disabled={!consentsComplete(consents)} />
         </View>
       )}
       {msg ? <Notice tone={msg.tone} text={msg.text} /> : null}
