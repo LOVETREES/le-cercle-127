@@ -1,11 +1,11 @@
-name: iOS Accueil et Terra – TestFlight uniquement
+name: iOS 1.0.14 – TestFlight uniquement
 
 # Construit l'app iPhone sur un Mac de GitHub (gratuit pour un dépôt public),
 # avec les certificats gardés par Expo, puis l'envoie à App Store Connect.
 # Envoi autorisé, isolé sur cette branche de test.
 on:
   push:
-    branches: [test/testflight-accueil-terra-20261214]
+    branches: [test/testflight-1.0.14]
 permissions:
   contents: read
 
