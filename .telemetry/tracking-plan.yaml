@@ -1,0 +1,141 @@
+meta:
+  product: "Le Cercle 127 (app)"
+  version: "1.0.0"
+  created: 2026-12-18
+  updated: 2026-12-18
+  owner: "Le Cercle 127"
+  destinations: [posthog_eu]          # PostHog Cloud hébergé dans l'UE (eu.i.posthog.com)
+  naming: object.action snake_case
+  pii_policy: none                    # aucun e-mail, nom, prénom, contenu de rêve ou d'émotion
+  identity: anonymous_install_id      # UUID aléatoire local, sans identify(), renouvelé tous les 13 mois
+  person_profiles: none               # événements anonymes (posthog person_profiles: 'identified_only', jamais d'identify)
+  consent: >
+    Mesure d'audience anonyme : identifiant aléatoire propre à l'app, pas d'identifiant publicitaire,
+    pas de croisement avec d'autres apps ou sites, durée ≤ 13 mois, données dans l'UE,
+    interrupteur « Statistiques anonymes » dans Paramètres (refus = aucun envoi).
+  internal_user_policy: >
+    Aucun envoi en mode démonstration (isDemo), en développement (__DEV__) ni sur le web de préproduction.
+  disabled_features: [autocapture, session_replay, surveys, feature_flags, geoip_city]
+  store_declarations: >
+    Apple : « Usage Data · Product Interaction », non liée à l'identité, non utilisée pour le suivi.
+    Google Play : « Activité dans l'app », collectée, non partagée, chiffrée en transit, suppression possible.
+
+entities:
+  user:
+    id_property: distinct_id
+    id_format: "uuid v4 aléatoire (c127.analytics-id)"
+    traits: []                        # aucun trait personnel ; contexte passé en super-propriétés
+super_properties:                     # jointes à chaque événement
+  - { name: platform, type: string, enum: [ios, android, web], required: true }
+  - { name: app_version, type: string, required: true }
+  - { name: locale, type: string, enum: [fr, en, es, it, de], required: true }
+  - { name: access_state, type: string, enum: [trial, owned, expired, free], required: true }
+  - { name: days_since_install, type: integer, required: true }
+
+groups: []                            # B2C : pas de hiérarchie de groupes
+
+events:
+  # -- Cycle de vie --
+  - name: app.opened
+    category: lifecycle
+    description: Au plus une fois par jour local, à l'ouverture ou au retour au premier plan. Base des courbes J+1 / J+7 / J+30.
+    properties:
+      - { name: is_first_open, type: boolean, required: true }
+      - { name: source, type: string, enum: [direct, morning_reminder], required: true }
+    expected_frequency: daily
+  - name: onboarding.completed
+    category: lifecycle
+    description: Fin de la rencontre d'Oni (terminée ou passée).
+    properties:
+      - { name: outcome, type: string, enum: [completed_to_dream, completed_to_app, skipped], required: true }
+      - { name: last_step, type: integer, required: true }
+      - { name: topics_count, type: integer, required: true }   # nombre de thèmes cochés, jamais lesquels
+    expected_frequency: once
+
+  # -- Valeur principale --
+  - name: dream.recorded
+    category: core_value
+    description: Un rêve est enregistré (premier geste de valeur).
+    properties:
+      - { name: is_first, type: boolean, required: true }
+      - { name: input_method, type: string, enum: [typed, voice], required: true }
+      - { name: length_bucket, type: string, enum: [short, medium, long], required: true }  # < 200, < 1000, ≥ 1000 caractères
+    expected_frequency: daily
+  - name: dream_reading.received
+    category: core_value
+    description: Réponse d'Oni à une demande de lecture.
+    properties:
+      - { name: is_first, type: boolean, required: true }
+      - { name: outcome, type: string, enum: [read, support, quota, unavailable], required: true }
+    expected_frequency: daily
+  - name: sister.opened
+    category: core_value
+    description: Une Sœur ou sa fonction est ouverte depuis l'accueil (grille ou rangée « Parler aux Sœurs »).
+    properties:
+      - { name: sister, type: string, enum: [oni, astria, terra, alka, naia, ignis, irma], required: true }
+      - { name: mode, type: string, enum: [feature, conversation], required: true }
+    expected_frequency: daily
+  - name: sister_message.sent
+    category: core_value
+    description: Message envoyé dans une conversation avec une Sœur (aucun texte transmis).
+    properties:
+      - { name: sister, type: string, enum: [oni, astria, terra, alka, naia, ignis, irma], required: true }
+      - { name: turn_index, type: integer, required: true }
+    expected_frequency: daily
+  - name: ritual.completed
+    category: core_value
+    description: Un rituel de soin est terminé (sans contenu).
+    properties:
+      - { name: ritual_type, type: string, enum: [emotion_checkin, palm_reading, oracle_draw, journal_entry, night_after_nightmare], required: true }
+    expected_frequency: daily
+
+  # -- Configuration --
+  - name: reminder.updated
+    category: configuration
+    description: Rappel du matin activé ou désactivé.
+    properties:
+      - { name: is_enabled, type: boolean, required: true }
+    expected_frequency: low
+  - name: account.connected
+    category: configuration
+    description: Connexion au compte du Cercle (Grimoire synchronisé avec le site).
+    properties: []
+    expected_frequency: once
+
+  # -- Facturation --
+  - name: paywall.viewed
+    category: billing
+    description: Écran d'accès affiché.
+    properties:
+      - { name: reason, type: string, enum: [first_launch, trial_expired, unknown], required: true }
+    expected_frequency: low
+  - name: trial.started
+    category: billing
+    description: Essai de 72 h confirmé par l'App Store.
+    properties: []
+    expected_frequency: once
+  - name: trial.expired
+    category: billing
+    description: Première ouverture après la fin des 72 h sans achat.
+    properties:
+      - { name: dreams_during_trial, type: integer, required: true }
+    expected_frequency: once
+  - name: access.purchased
+    category: billing
+    description: Accès complet acheté (achat unique).
+    properties:
+      - { name: product, type: string, enum: [lifetime, perle_oni, perle_oni_bienvenue], required: true }
+      - { name: hours_since_trial_start, type: integer, required: false }
+    expected_frequency: once
+  - name: access.restored
+    category: billing
+    description: Restauration d'achats réussie.
+    properties:
+      - { name: outcome, type: string, enum: [owned, trial, empty], required: true }
+    expected_frequency: low
+
+dashboards:
+  - "Rétention : app.opened (premier = is_first_open) → app.opened J+1, J+7, J+30, par access_state et source"
+  - "Entonnoir d'activation : paywall.viewed → trial.started → onboarding.completed → dream.recorded(is_first) → dream_reading.received(is_first)"
+  - "Conversion : trial.started → access.purchased, avec dreams_during_trial"
+  - "Engagement par Sœur : sister.opened par sister et mode"
