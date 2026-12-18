@@ -131,7 +131,6 @@ export default function Home() {
   const [openingBusy, setOpeningBusy] = useState(false);
   const [openingError, setOpeningError] = useState(false);
   const locked = useRef(false);
-  const [showSisters, setShowSisters] = useState(false);
   const [showRituals, setShowRituals] = useState(false);
   const [showEmotion, setShowEmotion] = useState(false);
   const [showMore, setShowMore] = useState(false);
@@ -258,6 +257,19 @@ export default function Home() {
               <Text style={st.quoteName}>— {SISTERS[thoughtIndex].name}</Text>
             </View>
           </View>
+          {/* La conversation avec les Sœurs reste visible dès l’accueil (et non repliée plus bas). */}
+          <View style={st.talk}>
+            <Text style={st.talkTitle} accessibilityRole="header">{t('Parler aux Sœurs')}</Text>
+            <View style={st.talkRow}>
+              {SISTERS.map(sister => <Pressable key={sister.slug} accessibilityRole="link"
+                accessibilityLabel={t('Parler à {v0}', { v0: sister.name })}
+                onPress={() => router.push({ pathname: '/conversation', params: { sister: sister.slug } })}
+                style={({ pressed }) => [st.talkItem, pressed && st.pressed]}>
+                <Image source={sister.image} style={[st.talkAvatar, { borderColor: sisters[sister.slug] }]} accessible={false} />
+                <Text style={[st.talkName, { color: sisters[sister.slug] }]} numberOfLines={1}>{sister.name}</Text>
+              </Pressable>)}
+            </View>
+          </View>
           <Pressable accessibilityRole="button" accessibilityLabel={t('Explorer le Cercle')} style={st.more} onPress={openCircle}>
             <MaterialCommunityIcons name="chevron-down" size={28} color={GOLD} aria-hidden />
           </Pressable>
@@ -268,17 +280,6 @@ export default function Home() {
           <View style={st.list}>
             <Access label={t('Mes émotions')} icon="water-outline" expanded={showEmotion} onPress={() => setShowEmotion(v => !v)} />
             {showEmotion && <NaiaCard folded onRecorded={() => setRitualTick(n => n + 1)} />}
-            <Access label={t('Parler aux Sœurs')} icon="message-outline"
-              expanded={showSisters} onPress={() => setShowSisters(v => !v)} />
-            {showSisters && <View style={st.sisters}>
-              {SISTERS.map(sister => <Pressable key={sister.slug} accessibilityRole="link"
-                accessibilityLabel={t('Parler à {v0}', { v0: sister.name })}
-                onPress={() => router.push({ pathname: '/conversation', params: { sister: sister.slug } })}
-                style={({ pressed }) => [st.sister, pressed && st.pressed]}>
-                <Image source={sister.image} style={st.avatar} accessible={false} />
-                <Text style={[st.sisterName, { color: sisters[sister.slug] }]}>{sister.name}</Text>
-              </Pressable>)}
-            </View>}
             <Access label={t('La Lune aujourd’hui')} detail={`${phase} · ${illumination}`} note={nextFull}
               visual={<MoonPhase fraction={moon.fraction} waxing={moon.waxing} size={42} />} onPress={openMoon} />
             <Access label={t('Rituels du jour')} icon="fire" expanded={showRituals} onPress={() => setShowRituals(v => !v)} />
@@ -359,10 +360,12 @@ const st = StyleSheet.create({
   detail: { fontFamily: fonts.bodyMedium, color: GOLD, fontSize: 14, marginTop: 2 },
   note: { fontFamily: fonts.body, color: '#c5c6e4', fontSize: 14, marginTop: 2 },
   pressed: { opacity: 0.7 },
-  sisters: { paddingVertical: space.ms, flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: space.sm },
-  sister: { alignItems: 'center', width: '22%', minHeight: 70, gap: space.xs, paddingVertical: 3 },
-  avatar: { width: 54, height: 54, borderRadius: 27, borderWidth: 1, borderColor: colors.goldDeep },
-  sisterName: { fontFamily: fonts.bodyMedium, fontSize: textSize.sm },
+  talk: { width: '100%', paddingHorizontal: space.md, marginTop: space.md, gap: space.sm },
+  talkTitle: { fontFamily: fonts.title, fontSize: 22, color: colors.text },
+  talkRow: { flexDirection: 'row', justifyContent: 'space-between' },
+  talkItem: { alignItems: 'center', gap: space.xs, flex: 1, minHeight: 44 },
+  talkAvatar: { width: 42, height: 42, borderRadius: 21, borderWidth: 1 },
+  talkName: { fontFamily: fonts.bodyMedium, fontSize: textSize.xs },
   hidden: { display: 'none' },
   discovery: { marginTop: -space.md },
 });
