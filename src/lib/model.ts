@@ -231,7 +231,7 @@ export function readingSections(reading: string | undefined, title?: string): Re
   let from = 0;
   for (const heading of READING_HEADINGS) {
     let i = text.indexOf(heading, from);
-    while (i > 0 && /\s/u.test(text[i - 1])) i = text.indexOf(heading, i + 1);
+    while (i > 0 && !isHeadingAt(text, i, heading)) i = text.indexOf(heading, i + 1);
     if (i < 0) continue;
     marks.push({ heading, index: i });
     from = i + heading.length;
@@ -250,10 +250,26 @@ export function readingSections(reading: string | undefined, title?: string): Re
   return out.filter((s) => s.lines.length || s.heading);
 }
 
+// Titre collé au mot précédent (texte aplati par le site) ou seul sur sa ligne (texte avec retours).
+function isHeadingAt(text: string, i: number, heading: string): boolean {
+  const before = text[i - 1];
+  if (!/\s/u.test(before)) return true;
+  if (before !== '\n') return false;
+  const after = text.slice(i + heading.length, i + heading.length + 1);
+  return after === '' || after === '\n' || after === '\r';
+}
+
+/** « Émotions : nostalgie » → { label: 'Émotions', value: 'nostalgie' } ; « « La maison » : … » → { label: 'La maison', … }. */
+export function labelled(line: string): { label: string; value: string } | undefined {
+  const m = line.match(/^«\s*([^»]{1,40}?)\s*»\s*:\s*(.+)$/su) ?? line.match(/^([\p{L}][\p{L}’' -]{0,24})\s*:\s*(.+)$/su);
+  return m ? { label: m[1].trim(), value: m[2].trim() } : undefined;
+}
+
 function splitLines(body: string): string[] {
   return body
     .replace(/\s*(Émotions|Atmosphère|Mouvement)\s*:/gu, '\n$1 :')
     .replace(/\s*Dans le récit\s*:/gu, '\nDans le récit :')
+    .replace(/([.!?…])\s*(?=«[^»]{1,40}»\s*:)/gu, '$1\n')
     .replace(/»(?=\s*\p{L})/gu, '»\n')
     .replace(/\)(?=\p{L})/gu, ')\n')
     .replace(/([?.!])(?=\p{Lu})/gu, '$1\n')

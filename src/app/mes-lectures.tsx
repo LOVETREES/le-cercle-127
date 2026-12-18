@@ -4,7 +4,7 @@ import { Alert, Platform, Pressable, StyleSheet, Text, View } from 'react-native
 
 import { Body, Card, Eyebrow, GoldButton, OutlineButton, Screen, Title } from '../components/ui';
 import { readingSummary } from '../lib/model';
-import { deletePalmEverywhere, formatPalmSummary, listPalmReadings, syncPalmReadings, type PalmReading } from '../lib/palm';
+import { deletePalmEverywhere, listPalmReadings, palmObservations, syncPalmReadings, type PalmReading } from '../lib/palm';
 import { FEATURES } from '../lib/features';
 import { useSession } from '../lib/session';
 import { colors, fonts, radius, space, textSize } from '../lib/theme';
@@ -120,26 +120,32 @@ export default function MesLectures() {
                 <Card key={p.id}>
                   <Text style={st.date}>{longDate(p.at)}</Text>
                   {p.title ? <Text style={st.title}>{p.title}</Text> : null}
-                  <Text style={st.reading}>{t('«')} {p.word} {t('»')}</Text>
-                  {p.mantra ? (
-                    <View style={st.line}>
-                      <Text style={st.lineLabel}>MANTRA</Text>
-                      <Text style={st.lineText}>{p.mantra}</Text>
-                    </View>
-                  ) : null}
-                  {p.mudra ? (
-                    <View style={st.line}>
-                      <Text style={st.lineLabel}>GESTE</Text>
-                      <Text style={st.lineText}>
-                        {p.mudra}
-                        {p.mudraCopy ? ` · ${p.mudraCopy}` : ''}
-                      </Text>
-                    </View>
-                  ) : null}
+                  <Text style={st.word}>{t('«')} {p.word} {t('»')}</Text>
+                  <View style={st.practice}>
+                    {p.mantra ? (
+                      <View style={st.line}>
+                        <Text style={st.lineLabel}>MANTRA</Text>
+                        <Text style={st.mantra}>{p.mantra}</Text>
+                      </View>
+                    ) : null}
+                    {p.mudra ? (
+                      <View style={st.line}>
+                        <Text style={st.lineLabel}>{t('GESTE')}</Text>
+                        <Text style={st.lineStrong}>{p.mudra}</Text>
+                        {p.mudraCopy ? <Text style={st.lineText}>{p.mudraCopy}</Text> : null}
+                      </View>
+                    ) : null}
+                    {p.breath ? (
+                      <View style={st.line}>
+                        <Text style={st.lineLabel}>{t('SOUFFLE')}</Text>
+                        <Text style={st.lineText}>{p.breath}</Text>
+                      </View>
+                    ) : null}
+                  </View>
                   {p.question ? (
-                    <View style={st.line}>
+                    <View style={st.question}>
                       <Text style={st.lineLabel}>{t('QUESTION POUR LE GRIMOIRE')}</Text>
-                      <Text style={st.lineText}>{p.question}</Text>
+                      <Text style={st.questionText}>{p.question}</Text>
                     </View>
                   ) : null}
                   {p.summary ? (
@@ -147,7 +153,16 @@ export default function MesLectures() {
                       <Text style={st.more}>{expanded ? t('Masquer les observations de ma main') : t('Voir les observations de ma main ›')}</Text>
                     </Pressable>
                   ) : null}
-                  {expanded && p.summary ? <Text style={st.lineText}>{formatPalmSummary(p.summary)}</Text> : null}
+                  {expanded && p.summary ? (
+                    <View style={st.obs}>
+                      {palmObservations(p.summary).map((o, i) => (
+                        <View key={i} style={[st.obsRow, i > 0 && st.obsDivider]}>
+                          {o.label ? <Text style={st.obsLabel}>{o.label}</Text> : null}
+                          <Text style={[st.lineText, { flex: 1 }]}>{o.value}</Text>
+                        </View>
+                      ))}
+                    </View>
+                  ) : null}
                   <Pressable onPress={() => remove(p)} accessibilityRole="button">
                     <Text style={st.remove}>{t('Retirer cette lecture')}</Text>
                   </Pressable>
@@ -176,6 +191,16 @@ const st = StyleSheet.create({
   date: { fontFamily: fonts.bodyMedium, fontSize: textSize.xs, letterSpacing: 1.2, color: colors.gold, textTransform: 'uppercase' },
   title: { fontFamily: fonts.title, fontSize: 21, color: colors.text },
   reading: { fontFamily: fonts.titleItalic, fontSize: textSize.lg, lineHeight: 25, color: colors.text },
+  word: { fontFamily: fonts.titleItalic, fontSize: 24, lineHeight: 30, color: colors.gold },
+  practice: { gap: space.md, paddingLeft: space.md, borderLeftWidth: 2, borderLeftColor: colors.gold, marginVertical: space.xs },
+  mantra: { fontFamily: fonts.titleItalic, fontSize: 19, lineHeight: 25, color: colors.text },
+  lineStrong: { fontFamily: fonts.bodyBold, fontSize: 14, lineHeight: 21, color: colors.text },
+  question: { gap: space.xxs, padding: space.sm, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.night },
+  questionText: { fontFamily: fonts.titleItalic, fontSize: 18, lineHeight: 24, color: colors.text },
+  obs: { borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, paddingHorizontal: space.sm },
+  obsRow: { flexDirection: 'row', gap: space.sm, paddingVertical: 10, alignItems: 'baseline' },
+  obsDivider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
+  obsLabel: { width: 104, fontFamily: fonts.bodyBold, fontSize: 10, letterSpacing: 1.2, color: colors.gold, textTransform: 'uppercase' },
   more: { fontFamily: fonts.bodyBold, fontSize: textSize.sm, color: colors.gold, marginTop: space.xs },
   line: { gap: space.xxs },
   lineLabel: { fontFamily: fonts.bodyBold, fontSize: 10, letterSpacing: 1.5, color: colors.muted },

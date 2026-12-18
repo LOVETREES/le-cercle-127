@@ -119,6 +119,18 @@ export function formatPalmSummary(s: string): string {
   return s.replace(SUMMARY_LABELS, '$1\n$2$3').replace(/\n{2,}/g, '\n').trim();
 }
 
+/** Les observations, une par entrée : { label: 'Paume', value: 'carrée, ferme.' }. */
+export function palmObservations(s: string): { label?: string; value: string }[] {
+  return formatPalmSummary(s)
+    .split('\n')
+    .map((l) => l.trim())
+    .filter(Boolean)
+    .map((l) => {
+      const m = l.match(/^([^:]{1,24}?)\s*:\s*(.+)$/su);
+      return m ? { label: m[1].trim(), value: m[2].trim() } : { value: l };
+    });
+}
+
 export async function removePalmReading(id: string): Promise<PalmReading[]> {
   const o = owner;
   const next = (await listPalmReadings(o)).filter((x) => x.id !== id);

@@ -299,6 +299,8 @@ export const it: Record<string, string> = {
   "Prends un instant pour observer ce qui t’entoure et noter ton ressenti.": "Prenditi un momento per osservare ciò che ti circonda e annotare ciò che senti.",
   "Préférences": "Preferenze",
   "QUESTION POUR LE GRIMOIRE": "DOMANDA PER IL GRIMORIO",
+  "GESTE": "GESTO",
+  "SOUFFLE": "RESPIRO",
   "Quand Oni l’aura lu, sa lecture apparaîtra ici.": "Quando Oni lo avrà letto, la sua lettura apparirà qui.",
   "Quand la nuit a été lourde.": "Quando la notte è stata pesante.",
   "Que s’est-il passé ?": "Cosa è successo?",

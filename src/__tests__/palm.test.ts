@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { addPalmReading, parsePalmMessage } from '../lib/palm';
+import { addPalmReading, parsePalmMessage, palmObservations } from '../lib/palm';
 import { PALM_BRIDGE_JS } from '../lib/palm-bridge';
 import { injectedScript } from '../lib/webpage';
 
@@ -139,5 +139,14 @@ describe('isolation des lectures de la main (audit N01)', () => {
     p.setPalmOwner('demo');
     await p.storePalmMessage(msg('démo'));
     expect((await p.syncPalmReadings('jeton')).map((r) => r.word)).toEqual(['démo']);
+  });
+});
+
+describe('observations de la main', () => {
+  it('donne une observation par entrée', () => {
+    expect(palmObservations('Main observée : droite.Paume : carrée.')).toEqual([
+      { label: 'Main observée', value: 'droite.' },
+      { label: 'Paume', value: 'carrée.' },
+    ]);
   });
 });

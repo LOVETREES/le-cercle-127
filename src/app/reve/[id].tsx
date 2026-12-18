@@ -3,12 +3,12 @@ import { useEffect, useRef, useState } from 'react';
 import { Alert, Linking, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Body, Card, Eyebrow, GoldButton, Notice, OutlineButton, Title } from '../../components/ui';
-import { EMOTIONS, readingSections } from '../../lib/model';
+import { EMOTIONS, labelled, readingSections } from '../../lib/model';
 import { splitContext } from '../../lib/oni-questions';
 import { useSession, type OniOutcome } from '../../lib/session';
 import { dailyReadingUsed } from '../../lib/oni-daily';
 import { PerleCard } from '../../components/PerleCard';
-import { colors, fonts, space, textSize } from '../../lib/theme';
+import { colors, fonts, radius, space, textSize } from '../../lib/theme';
 import { t } from '../../i18n';
 
 function ask(title: string, message: string, action: string): Promise<boolean> {
@@ -117,22 +117,9 @@ export default function DreamDetail() {
       {dream.oniReading ? (
         <Card>
           <Eyebrow>{t('Ce qu’Oni y voit')}</Eyebrow>
-          {readingSections(dream.oniReading, dream.title).map((sec, i) => (
-            <View key={i} style={{ gap: 6 }}>
-              {sec.heading && sec.heading !== 'Le rêve' ? <Text style={st.readingHeading}>{sec.heading}</Text> : null}
-              {sec.heading === 'Le rêve'
-                ? null
-                : sec.lines.map((line, j) => (
-                    <Text
-                      key={j}
-                      style={sec.heading === 'La lecture d’Oni' ? st.reading : st.readingLine}
-                      selectable
-                    >
-                      {sec.heading === 'Ce qui se joue' || sec.heading === 'Ce que le rêve laisse ouvert' ? `· ${line}` : line}
-                    </Text>
-                  ))}
-            </View>
-          ))}
+          {readingSections(dream.oniReading, dream.title).map((sec, i) =>
+            sec.heading === 'Le rêve' ? null : <ReadingSection key={i} heading={sec.heading} lines={sec.lines} />,
+          )}
           <Body muted style={{ fontSize: 12 }}>
             {t('Des pistes, pas des vérités : tu gardes la main sur le sens. Réponse préparée avec l’aide d’une intelligence artificielle.')}
           </Body>
@@ -143,15 +130,12 @@ export default function DreamDetail() {
       ) : outcome?.status === 'lue' ? (
         <Card>
           <Eyebrow>{t('Lecture du jour d’Oni')}</Eyebrow>
-          {outcome.reading.split(/\n+/).map((p, i) => (
-            <Text key={i} style={st.reading} selectable>{p}</Text>
-          ))}
-          {outcome.questions.length > 0 && (
-            <View style={{ gap: 6 }}>
-              <Text style={st.readingHeading}>{t('Ce que le rêve laisse ouvert')}</Text>
-              {outcome.questions.map((q, i) => <Text key={i} style={st.readingLine} selectable>· {q}</Text>)}
-            </View>
-          )}
+          <View style={st.oni}>
+            {outcome.reading.split(/\n+/).map((p, i) => (
+              <Text key={i} style={st.reading} selectable>{p}</Text>
+            ))}
+          </View>
+          {outcome.questions.length > 0 && <ReadingSection heading="Ce que le rêve laisse ouvert" lines={outcome.questions} />}
           {outcome.closing ? <Text style={st.closing}>{outcome.closing}</Text> : null}
           <Body muted style={{ fontSize: 12 }}>
             {t('Lecture immédiate, préparée avec l’aide d’une intelligence artificielle : une personne du Cercle la relit ensuite. Des pistes, pas des vérités : tu gardes la main sur le sens.')}
@@ -228,13 +212,79 @@ export default function DreamDetail() {
   );
 }
 
+/** Une section de la lecture d'Oni, mise en forme selon sa nature. */
+function ReadingSection({ heading, lines }: { heading?: string; lines: string[] }) {
+  const body = (() => {
+    switch (heading) {
+      case 'Le climat':
+      case 'Les symboles centraux': {
+        const symbol = heading === 'Les symboles centraux';
+        return lines.map((line, j) => {
+          const kv = labelled(line);
+          if (!kv) return <Text key={j} style={st.readingLine} selectable>{line}</Text>;
+          return (
+            <View key={j} style={symbol ? st.symbol : st.climate}>
+              <Text style={symbol ? st.symbolName : st.climateLabel}>{symbol ? kv.label : kv.label.toUpperCase()}</Text>
+              <Text style={st.readingLine} selectable>{kv.value}</Text>
+            </View>
+          );
+        });
+      }
+      case 'Ce qui se joue':
+        return lines.map((line, j) => (
+          <View key={j} style={st.bullet}>
+            <View style={st.dot} />
+            <Text style={[st.readingLine, { flex: 1 }]} selectable>{line}</Text>
+          </View>
+        ));
+      case 'La lecture d’Oni':
+        return (
+          <View style={st.oni}>
+            {lines.map((line, j) => <Text key={j} style={st.reading} selectable>{line}</Text>)}
+          </View>
+        );
+      case 'Ce que le rêve laisse ouvert':
+        return lines.map((line, j) => (
+          <View key={j} style={st.question}>
+            <Text style={st.questionText} selectable>{line}</Text>
+          </View>
+        ));
+      default:
+        return lines.map((line, j) => <Text key={j} style={st.readingLine} selectable>{line}</Text>);
+    }
+  })();
+  return (
+    <View style={st.section}>
+      {heading ? (
+        <View style={st.headingRow}>
+          <Text style={st.readingHeading}>{t(heading)}</Text>
+          <View style={st.rule} />
+        </View>
+      ) : null}
+      {body}
+    </View>
+  );
+}
+
 const st = StyleSheet.create({
   content: { padding: space.md, gap: space.lg, paddingBottom: 60 },
   empty: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.night, padding: space.lg },
   story: { fontFamily: fonts.body, fontSize: 16, lineHeight: 26, color: colors.text },
   symbols: { fontFamily: fonts.title, fontSize: textSize.lg, lineHeight: 26, color: colors.gold },
   reading: { fontFamily: fonts.titleItalic, fontSize: 19, lineHeight: 27, color: colors.text },
-  readingHeading: { fontFamily: fonts.bodyBold, fontSize: 12, letterSpacing: 1.2, textTransform: 'uppercase', color: colors.gold, marginTop: space.sm },
+  readingHeading: { fontFamily: fonts.bodyBold, fontSize: 11, letterSpacing: 1.6, textTransform: 'uppercase', color: colors.gold },
+  section: { gap: space.sm, marginTop: space.xs },
+  headingRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
+  rule: { flex: 1, height: StyleSheet.hairlineWidth, backgroundColor: colors.gold, opacity: 0.35 },
+  climate: { gap: 2 },
+  climateLabel: { fontFamily: fonts.bodyBold, fontSize: 10, letterSpacing: 1.5, color: colors.muted },
+  symbol: { gap: 2, paddingLeft: space.sm, borderLeftWidth: 1, borderLeftColor: colors.border },
+  symbolName: { fontFamily: fonts.title, fontSize: 19, lineHeight: 24, color: colors.gold },
+  bullet: { flexDirection: 'row', gap: space.sm, alignItems: 'flex-start' },
+  dot: { width: 5, height: 5, borderRadius: 3, backgroundColor: colors.gold, marginTop: 9 },
+  oni: { gap: space.sm, paddingLeft: space.md, borderLeftWidth: 2, borderLeftColor: colors.gold },
+  question: { padding: space.sm, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.night },
+  questionText: { fontFamily: fonts.titleItalic, fontSize: 18, lineHeight: 24, color: colors.text },
   closing: { fontFamily: fonts.titleItalic, fontSize: 17, lineHeight: 24, color: colors.gold },
   report: { fontFamily: fonts.bodyBold, fontSize: textSize.sm, color: colors.gold, paddingVertical: space.xs },
   readingLine: { fontFamily: fonts.body, fontSize: textSize.md, lineHeight: 22, color: colors.text },
