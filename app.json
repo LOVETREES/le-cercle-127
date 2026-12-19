@@ -172,6 +172,7 @@
     },
     "extra": {
       "apiBaseUrl": "https://lecercle127.com/wp-json",
+      "revenuecatIosKey": "appl_kLAAwTNycpuWAinrRgwHHgrgFbv",
       "eas": {
         "projectId": "05046b88-2152-4a0a-9857-b16979a81911"
       }
