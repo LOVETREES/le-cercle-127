@@ -9,12 +9,12 @@ const file = new URL('../app.json', import.meta.url);
 const config = JSON.parse(await readFile(file, 'utf8'));
 const { ios, android, extra } = config.expo;
 const apply = process.argv.includes('--apply');
-const secret = process.env.REVENUECAT_SECRET_V2;
+const secret = process.env.REVENUECAT_SECRET_V2?.trim().replace(/^Bearer /i, '');
 const plans = ['annuel', 'mensuel'];
 const perles = ['perle_oni', 'perle_oni_bienvenue'];
 
 async function sync() {
-  assert(secret?.startsWith('sk_'), 'Clé secrète RevenueCat v2 manquante');
+  assert(/^sk_[A-Za-z0-9_-]+$/.test(secret ?? ''), 'Clé secrète RevenueCat v2 manquante ou invalide');
   const project = process.env.RC_PROJECT_ID || 'proj20499f06';
   assert(['20499f06', 'proj20499f06'].includes(project), 'Projet inattendu');
   const root = new URL('https://api.revenuecat.com/v2/projects/' + project + '/');
