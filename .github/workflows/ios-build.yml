@@ -5,7 +5,7 @@ name: iOS 1.0.15 – TestFlight uniquement
 # Envoi autorisé, isolé sur cette branche de test.
 on:
   push:
-    branches: [test/testflight-1.0.15]
+    branches: [test/testflight-1.0.15-desactive]
 permissions:
   contents: read
 

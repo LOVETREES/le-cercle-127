@@ -1,0 +1,36 @@
+name: iOS 1.0.15 – renvoi à TestFlight (sans recompiler)
+
+on:
+  push:
+    branches: [test/submit-1.0.15]
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  submit:
+    if: github.repository == 'LOVETREES/le-cercle-127'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+
+      # IPA de la compilation 1.0.15 déjà faite (run 50520784688), gardé 14 jours.
+      - uses: actions/download-artifact@v4
+        with:
+          name: LeCercle127-ipa
+          run-id: 50520784688
+          github-token: ${{ github.token }}
+          path: ipa
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Envoyer à App Store Connect (TestFlight)
+        run: |
+          test -s ipa/LeCercle127.ipa
+          npx --yes eas-cli@latest submit --platform ios --profile production --path ipa/LeCercle127.ipa --non-interactive
