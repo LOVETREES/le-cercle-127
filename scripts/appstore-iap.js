@@ -24,8 +24,8 @@ const SUB_DESC = 'Oni lit chacun de tes rêves, sur tous tes appareils.';
 const SUB_NOTE = "Abonnement Cercle Premium : débloque les lectures d'Oni pour chaque rêve. Compte de test fourni dans les notes de la version.";
 
 const PERLES = [
-  { productId: 'perle_oni', name: "Perle d'Oni", price: '6.99', desc: "Une lecture approfondie d'un rêve par Oni." },
-  { productId: 'perle_oni_bienvenue', name: "Perle d'Oni (bienvenue)", price: '3.99', desc: "Ta première Perle d'Oni, à prix de bienvenue." },
+  { productId: 'perle_oni', name: "Perle d'Oni", price: '3.9', desc: "Une lecture approfondie d'un rêve par Oni." },
+  { productId: 'perle_oni_bienvenue', name: "Perle d'Oni (bienvenue)", price: '3.9', desc: "Ta première Perle d'Oni, à prix de bienvenue." },
 ];
 const PERLE_NOTE = "Perle d'Oni : une lecture approfondie d'un rêve choisi dans le Grimoire. La première Perle d'un compte est au prix de bienvenue.";
 const OBSOLETE = ['com.lecercle127.app.lecture_oni'];
