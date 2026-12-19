@@ -54,6 +54,15 @@ jobs:
       - name: Construire l'app iPhone
         run: npx --yes eas-cli@latest build --platform ios --profile production --local --non-interactive --output "$RUNNER_TEMP/LeCercle127.ipa"
 
+      # Garde l'IPA 14 jours : si l'envoi à Apple échoue, on le renvoie sans tout recompiler.
+      - name: Garder l'IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: LeCercle127-ipa
+          path: ${{ runner.temp }}/LeCercle127.ipa
+          retention-days: 14
+          if-no-files-found: error
+
       - name: Envoyer à App Store Connect (TestFlight)
         run: |
           test -s "$RUNNER_TEMP/LeCercle127.ipa"
