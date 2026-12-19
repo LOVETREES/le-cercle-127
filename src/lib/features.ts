@@ -12,8 +12,8 @@ export const FEATURES = {
   perleAndroid: true,
   // La même Perle sur iPhone (achats consommables perle_oni et perle_oni_bienvenue dans App Store Connect),
   // avec la clé RevenueCat iOS (extra.revenuecatIosKey).
-  perleIos: false,
+  perleIos: true,
   // Cercle Premium par abonnement (premium_mensuel, premium_annuel) : journal libre, Oni (après 3 lectures
   // offertes), Terra et les Sœurs pour les abonnés. Faux : l'accès reste celui de la 1.0.13 (essai + achat unique).
-  subscriptions: false,
+  subscriptions: true,
 } as const;
