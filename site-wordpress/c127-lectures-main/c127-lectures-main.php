@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Cercle 127 - Lectures de la main (compte)
  * Description: Sauvegarde dans le compte de la personne les lectures de la main faites avec Terra, et propose la lecture détaillée de la main sur photo (analyse par Terra, photo jamais conservée, première lecture offerte) avec son évolution dans le temps. Authentification identique à l'application (jeton Bearer vérifié par /cercle127/v1/me). Désactiver l'extension n'efface aucune donnée.
- * Version: 1.2.2
+ * Version: 1.3.0
  * Author: Le Cercle 127
  * License: GPL-2.0-or-later
  */
@@ -124,6 +124,8 @@ const C127_PALM_DETAILED_MAX = 36;
 const C127_PALM_DETAILED_FREE = 1;
 const C127_PALM_DETAILED_HOOK = 'https://hook.eu2.make.com/s40997qaroh07umtuv86oovvg3gmm2yz';
 const C127_PALM_DETAILED_GAP = 20 * HOUR_IN_SECONDS;
+// Sans Premium : un aperçu par semaine (chaque photo coûte une analyse d'image).
+const C127_PALM_PREVIEW_GAP = 7 * DAY_IN_SECONDS;
 
 /**
  * Repères de Terra (son rôle, puis « La main, lue comme un miroir ») tirés de la banque unique
@@ -180,24 +182,101 @@ function c127_palm_detailed_items( $user_id ) {
 	return is_array( $list ) ? array_values( $list ) : array();
 }
 
+/**
+ * Lecture complète : Cercle Premium (abonnement pris dans l'app ou sur le site, confirmé par RevenueCat),
+ * ancien drapeau Le Cercle 127+, ou administrateur. Sinon Terra ne remet qu'un aperçu.
+ */
 function c127_palm_is_plus( $user_id ) {
-	return '1' === (string) get_user_meta( $user_id, 'c127_plus', true ) || user_can( $user_id, 'manage_options' );
+	$plus = '1' === (string) get_user_meta( $user_id, 'c127_plus', true ) || user_can( $user_id, 'manage_options' );
+	if ( ! $plus && function_exists( 'c127od_is_premium' ) ) {
+		$plus = c127od_is_premium( (int) $user_id );
+	}
+	return (bool) apply_filters( 'c127_palm_is_plus', $plus, (int) $user_id );
+}
+
+/** Lien de paiement Cercle Premium sur le web (lien d'achat RevenueCat, rattaché au compte wp-<id>). */
+function c127_palm_unlock_url( $user_id ) {
+	$base = trim( (string) get_option( 'c127_premium_web_url', '' ) );
+	if ( '' !== $base && 0 === strpos( $base, 'https://' ) ) {
+		return rtrim( $base, '/' ) . '/' . rawurlencode( 'wp-' . (int) $user_id );
+	}
+	return home_url( '/application/' );
+}
+
+/** Première phrase d'un texte (l'aperçu d'une section verrouillée). */
+function c127_palm_teaser( $text, $max = 160 ) {
+	$text = trim( preg_replace( '/\s+/u', ' ', (string) $text ) );
+	if ( '' === $text ) {
+		return '';
+	}
+	if ( preg_match( '/^(.{40,' . $max . '}?[.!?…])\s/u', $text . ' ', $m ) ) {
+		return $m[1];
+	}
+	$cut = mb_substr( $text, 0, (int) min( $max, max( 20, mb_strlen( $text ) / 2 ) ) );
+	$cut = preg_replace( '/\s+\S*$/u', '', $cut );
+	return rtrim( $cut, ' ,;:.!?…' ) . '…';
+}
+
+/**
+ * Ce que la personne reçoit d'une lecture. Verrouillée (prise sans Premium) : le titre, la vue d'ensemble
+ * et la fiche des lignes en entier, puis la première phrase de chaque section ; le reste est gardé
+ * dans le compte et s'ouvre dès que l'abonnement est actif (même pour les lectures passées).
+ */
+function c127_palm_public_entry( $entry, $plus ) {
+	if ( $plus || empty( $entry['locked'] ) ) {
+		$entry['locked'] = false;
+		return $entry;
+	}
+	$r      = is_array( $entry['reading'] ?? null ) ? $entry['reading'] : array();
+	$out    = array(
+		'title'    => $r['title'] ?? '',
+		'overview' => $r['overview'] ?? '',
+	);
+	$hidden = array();
+	foreach ( array( 'heart', 'head', 'life', 'fate', 'mounts', 'month' ) as $k ) {
+		if ( ! empty( $r[ $k ] ) ) {
+			$out[ $k ] = c127_palm_teaser( $r[ $k ] );
+			$hidden[]  = $k;
+		}
+	}
+	foreach ( array( 'strengths', 'watch', 'mudra', 'mantra', 'question' ) as $k ) {
+		if ( ! empty( $r[ $k ] ) ) {
+			$hidden[] = $k;
+		}
+	}
+	$entry['reading']   = $out;
+	$entry['evolution'] = c127_palm_teaser( $entry['evolution'] ?? '' );
+	$entry['locked']    = true;
+	$entry['hidden']    = $hidden;
+	return $entry;
+}
+
+function c127_palm_public_items( $user_id ) {
+	$plus = c127_palm_is_plus( $user_id );
+	return array_map( function ( $e ) use ( $plus ) {
+		return c127_palm_public_entry( $e, $plus );
+	}, c127_palm_detailed_items( $user_id ) );
 }
 
 function c127_palm_quota( $user_id ) {
 	$count = (int) get_user_meta( $user_id, C127_PALM_DETAILED_COUNT, true );
 	$items = c127_palm_detailed_items( $user_id );
+	$plus  = c127_palm_is_plus( $user_id );
+	$gap   = $plus ? C127_PALM_DETAILED_GAP : C127_PALM_PREVIEW_GAP;
 	$next  = 0;
 	if ( $items && ! user_can( $user_id, 'manage_options' ) ) {
 		$last = strtotime( $items[0]['at'] ?? '' );
-		if ( $last && $last + C127_PALM_DETAILED_GAP > time() ) {
-			$next = $last + C127_PALM_DETAILED_GAP;
+		if ( $last && $last + $gap > time() ) {
+			$next = $last + $gap;
 		}
 	}
 	return array(
-		'plus'      => c127_palm_is_plus( $user_id ),
-		'free_left' => max( 0, C127_PALM_DETAILED_FREE - $count ),
-		'next_at'   => $next ? gmdate( 'c', $next ) : null,
+		'plus'       => $plus,
+		// Sans Premium, chaque lecture est un aperçu (plus de lecture complète offerte).
+		'free_left'  => 0,
+		'preview'    => ! $plus,
+		'next_at'    => $next ? gmdate( 'c', $next ) : null,
+		'unlock_url' => $plus ? null : c127_palm_unlock_url( $user_id ),
 	);
 }
 
@@ -206,7 +285,7 @@ function c127_palm_detailed_list( WP_REST_Request $request ) {
 	if ( ! $user_id ) {
 		return c127_palm_unauthorized();
 	}
-	return rest_ensure_response( array( 'items' => c127_palm_detailed_items( $user_id ), 'quota' => c127_palm_quota( $user_id ) ) );
+	return rest_ensure_response( array( 'items' => c127_palm_public_items( $user_id ), 'quota' => c127_palm_quota( $user_id ) ) );
 }
 
 function c127_palm_detailed_delete( WP_REST_Request $request ) {
@@ -293,11 +372,11 @@ function c127_palm_detailed_create( WP_REST_Request $request ) {
 		return new WP_Error( 'c127_palm_consent', 'Ton accord est nécessaire pour que Terra lise la photo.', array( 'status' => 400 ) );
 	}
 	$quota = c127_palm_quota( $user_id );
-	if ( ! $quota['plus'] && $quota['free_left'] < 1 ) {
-		return new WP_Error( 'c127_palm_plus', 'Ta première lecture détaillée t’a été offerte. Les suivantes arrivent avec Le Cercle 127+.', array( 'status' => 402 ) );
-	}
 	if ( $quota['next_at'] ) {
-		return new WP_Error( 'c127_palm_wait', 'Terra lit la main en profondeur une fois par jour au plus. Reviens après ' . wp_date( 'j F \à H\hi', strtotime( $quota['next_at'] ) ) . '.', array( 'status' => 429 ) );
+		$msg = $quota['plus']
+			? 'Terra lit la main en profondeur une fois par jour au plus. Reviens après '
+			: 'Sans Cercle Premium, Terra lit ta main une fois par semaine. Prochain aperçu après ';
+		return new WP_Error( 'c127_palm_wait', $msg . wp_date( 'j F \à H\hi', strtotime( $quota['next_at'] ) ) . '.', array( 'status' => 429 ) );
 	}
 	$image = (string) ( $p['image'] ?? '' );
 	if ( ! preg_match( '#^data:image/(jpeg|png|webp);base64,([A-Za-z0-9+/=]+)$#', $image, $m ) || strlen( $m[2] ) > 6000000 ) {
@@ -370,10 +449,39 @@ function c127_palm_detailed_create( WP_REST_Request $request ) {
 		// Corrélation Framework 127 (trace et, avec accord, souvenir des Sœurs).
 		'f127_correlation_id' => 'palm-' . wp_generate_uuid4(),
 		'remember'     => $remember,
+		// Prise sans Premium : gardée en entier, remise en aperçu jusqu'à l'abonnement.
+		'locked'       => ! $quota['plus'],
 	);
 	array_unshift( $items, $entry );
 	update_user_meta( $user_id, C127_PALM_DETAILED_META, array_slice( $items, 0, C127_PALM_DETAILED_MAX ) );
 	update_user_meta( $user_id, C127_PALM_DETAILED_COUNT, (int) get_user_meta( $user_id, C127_PALM_DETAILED_COUNT, true ) + 1 );
 	do_action( 'c127_palm_detailed_saved', (int) $user_id, $entry, $remember );
-	return rest_ensure_response( array( 'item' => $entry, 'quota' => c127_palm_quota( $user_id ) ) );
+	return rest_ensure_response( array( 'item' => c127_palm_public_entry( $entry, $quota['plus'] ), 'quota' => c127_palm_quota( $user_id ) ) );
 }
+
+/* ---------- Réglages → Cercle Premium (web) : lien d'achat RevenueCat pour débloquer les lectures de Terra ---------- */
+add_action( 'admin_init', function () {
+	register_setting( 'c127_premium_web', 'c127_premium_web_url', array(
+		'type'              => 'string',
+		'sanitize_callback' => function ( $v ) {
+			$v = esc_url_raw( trim( (string) $v ) );
+			return 0 === strpos( $v, 'https://' ) ? $v : '';
+		},
+	) );
+} );
+add_action( 'admin_menu', function () {
+	add_options_page( 'Cercle Premium (web)', 'Cercle Premium (web)', 'manage_options', 'c127-premium-web', function () {
+		if ( ! current_user_can( 'manage_options' ) ) {
+			return;
+		}
+		echo '<div class="wrap"><h1>Cercle Premium sur le site</h1>';
+		echo '<p>Sans abonnement, la lecture détaillée de Terra est remise en <strong>aperçu</strong> (vue d’ensemble et fiche des lignes). Le bouton « Débloquer ma lecture complète » mène au lien ci-dessous.</p>';
+		echo '<p>Dans <strong>RevenueCat → Web → Web Purchase Links</strong>, créez un lien pour l’offre <code>default</code>, puis collez son adresse ici <em>sans</em> identifiant à la fin (exemple : <code>https://pay.rev.cat/abcdef123456</code>). Le site ajoute lui-même <code>/wp-&lt;id du compte&gt;</code> : l’achat est ainsi rattaché au bon compte, et le webhook déjà configuré ouvre la lecture complète.</p>';
+		echo '<p>Tant que ce champ est vide, le bouton mène à la page <code>/application/</code> (abonnement dans l’app).</p>';
+		echo '<form method="post" action="options.php">';
+		settings_fields( 'c127_premium_web' );
+		echo '<table class="form-table"><tr><th><label for="c127pw">Lien d’achat (web)</label></th><td><input id="c127pw" class="large-text code" name="c127_premium_web_url" value="' . esc_attr( (string) get_option( 'c127_premium_web_url', '' ) ) . '" placeholder="https://pay.rev.cat/…"></td></tr></table>';
+		submit_button();
+		echo '</form></div>';
+	} );
+} );

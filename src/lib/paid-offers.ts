@@ -1,4 +1,4 @@
-const PAID_HOSTS = ['stripe.com', 'onirologue.shop', 'netmedia.best'];
+const PAID_HOSTS = ['stripe.com', 'onirologue.shop', 'netmedia.best', 'rev.cat'];
 const PAID_PATH = /\/(lecture-de-reves?|interpreter-mes-reves-recurrents|perle-(?:d-?oni|oni))(\/|$)/;
 
 /** Même règle pour les chargements natifs et les liens présents dans le HTML du site. */

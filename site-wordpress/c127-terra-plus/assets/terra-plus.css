@@ -314,3 +314,15 @@
 .c127s-reading.is-ai .c127s-sec p,.c127s-reading.is-ai .c127s-elem p,.c127s-reading.is-ai .c127s-sum > p,.c127s-reading.is-ai .c127s-title{animation:c127s-in .8s ease both}
 @keyframes c127s-in{from{opacity:.2;transform:translateY(4px)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){.c127s-writing span,.c127s-reading.is-ai *{animation:none!important}}
+
+/* Lecture détaillée en aperçu (sans Cercle Premium) */
+.c127d-locked p { position: relative; }
+.c127d-veil { filter: blur(5px); opacity: .55; user-select: none; pointer-events: none; }
+.c127d-pay { margin: 20px 0; padding: 18px 18px 16px; border-radius: 18px; background: linear-gradient(160deg, rgba(216,182,107,.16), rgba(169,201,138,.08)); border: 1px solid rgba(216,182,107,.45); }
+.c127d-pay h4 { margin: 4px 0 8px; font-family: 'Cormorant Garamond', Georgia, serif; font-size: 24px; font-weight: 600; color: #f6e3b0; }
+.c127d-pay ul { margin: 6px 0 14px; padding-left: 0; list-style: none; columns: 2 220px; }
+.c127d-pay li { margin: 3px 0; }
+.c127d-pay li::before { content: '🔒 '; font-size: 12px; }
+.c127d-pay .c127d-muted { margin: 12px 0 0; }
+.c127d-pay-compact { padding: 14px; text-align: center; }
+.c127d-pay-compact .c127d-btn { margin: 0; }
