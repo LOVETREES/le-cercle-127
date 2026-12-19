@@ -9,6 +9,8 @@
   var MODEL = LOCAL ? MP + '/hand_landmarker.task' : 'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task';
   var LINES = { heart: ['Ligne de cœur', '#e8a3ae'], head: ['Ligne de tête', '#d6b66c'], life: ['Ligne de vie', '#69bd7d'], fate: ['Ligne du destin', '#8fc8e8'], sun: ['Ligne du soleil', '#f2dea8'] };
   var SECTIONS = [['overview', 'Vue d’ensemble', '#d8b66b'], ['heart', 'Cœur · tes liens', '#e8a3ae'], ['head', 'Tête · tes choix', '#d6b66c'], ['life', 'Vie · ton énergie', '#69bd7d'], ['fate', 'Destin · ta direction', '#8fc8e8'], ['mounts', 'Monts et doigts · tes forces', '#d9cdfb'], ['month', 'Ce que ta main t’invite à essayer', '#f2dea8']];
+  var QUOTA = {};
+  var HIDDEN = { heart: 'Ta ligne de cœur', head: 'Ta ligne de tête', life: 'Ta ligne de vie', fate: 'Ta ligne du destin', mounts: 'Tes monts et tes doigts', month: 'Ce que ta main t’invite à essayer', strengths: 'Tes forces', watch: 'Ce qui est à accueillir avec douceur', mudra: 'Ton geste', mantra: 'Ton mantra', question: 'Ta question pour le Grimoire' };
   var FIELD = { length: 'longueur', depth: 'profondeur', shape: 'forme', present: 'présence' };
 
   function el(tag, cls, html) { var e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
@@ -76,9 +78,17 @@
       var sec = el('section', 'c127d-sec');
       sec.style.setProperty('--c', s[2]);
       sec.appendChild(el('h4', null, esc(s[1])));
-      sec.appendChild(el('p', null, esc(r[s[0]]).replace(/\n/g, '<br>')));
+      var locked = item.locked && s[0] !== 'overview';
+      if (locked) sec.className += ' c127d-locked';
+      sec.appendChild(el('p', null, esc(r[s[0]]).replace(/\n/g, '<br>') + (locked ? ' <span class="c127d-veil" aria-hidden="true">Terra poursuit ici sa lecture de cette ligne, avec ce qu’elle observe sur ta photo et ce que cela peut t’apprendre.</span>' : '')));
       box.appendChild(sec);
+      if (item.locked && s[0] === 'overview') box.appendChild(paywall(item));
     });
+    if (item.locked) {
+      box.appendChild(el('p', 'c127d-muted', 'Une lecture symbolique, pour réfléchir et s’ancrer : jamais un diagnostic ni une prédiction.'));
+      box.appendChild(paywall(item, true));
+      return box;
+    }
     function list(title, arr, cls) {
       if (!arr || !arr.length) return;
       var s = el('section', 'c127d-sec ' + cls);
@@ -114,6 +124,25 @@
     });
     box.appendChild(del);
     return box;
+  }
+
+  /* ---------- Aperçu : la suite de la lecture avec Cercle Premium ---------- */
+  function paywall(item, compact) {
+    var p = el('aside', 'c127d-pay' + (compact ? ' c127d-pay-compact' : ''));
+    var url = QUOTA.unlock_url || '/application/';
+    if (compact) {
+      p.innerHTML = '<a class="c127d-btn" href="' + esc(url) + '">Lire la suite avec Cercle Premium</a>';
+      return p;
+    }
+    var names = (item.hidden || []).map(function (k) { return HIDDEN[k]; }).filter(Boolean);
+    p.innerHTML =
+      '<p class="c127d-eyebrow">✦ TA LECTURE CONTINUE</p>' +
+      '<h4>Terra a lu toute ta main. Voici le début.</h4>' +
+      '<p>La suite est déjà prête et gardée dans ton compte :</p>' +
+      '<ul>' + names.map(function (n) { return '<li>' + esc(n) + '</li>'; }).join('') + '</ul>' +
+      '<a class="c127d-btn" href="' + esc(url) + '">Débloquer ma lecture complète</a>' +
+      '<p class="c127d-muted">Avec <b>Cercle Premium</b> : 4,99 € par mois ou 39,99 € par an, résiliable à tout moment. Elle ouvre aussi tes lectures passées, une lecture de la main par jour, Oni et les Sœurs sans limite.</p>';
+    return p;
   }
 
   function renderTimeline(items) {
@@ -177,7 +206,7 @@
       '<label class="c127d-consent"><input type="checkbox" class="c127d-remember"> Les Sœurs peuvent <b>se souvenir</b> de cette lecture pour suivre mon chemin : seules les observations de mes lignes, jamais la photo ni le texte. Je peux l’effacer en supprimant la lecture.</label>' +
       '<button type="button" class="c127d-go" disabled>Recevoir ma lecture</button>' +
       '<p class="c127d-status" role="status"></p>' +
-      (quota.plus ? '' : '<p class="c127d-muted">' + (quota.free_left > 0 ? 'Ta première lecture détaillée est offerte.' : '') + '</p>');
+      (quota.plus ? '' : '<p class="c127d-muted">Aperçu offert : Terra lit toute ta main et t’en remet la vue d’ensemble et la fiche de tes lignes. La lecture complète s’ouvre avec <b>Cercle Premium</b>.</p>');
     var file = f.querySelector('input[type=file]'), canvas = f.querySelector('canvas'), check = f.querySelector('.c127d-check'), prev = f.querySelector('.c127d-preview');
     var consent = f.querySelector('.c127d-consent input'), go = f.querySelector('.c127d-go'), status = f.querySelector('.c127d-status');
     var photo = null, metrics = {};
@@ -230,15 +259,15 @@
     api('detailed').then(function (r) {
       if (!r.ok) { intro('Connexion nécessaire.'); return; }
       var items = r.data.items || [], q = r.data.quota || {};
+      QUOTA = q;
       intro();
-      if (!q.plus && q.free_left < 1) host.appendChild(el('div', 'c127d-note', 'Ta première lecture détaillée t’a été offerte. Les suivantes arrivent avec <b>Le Cercle 127+</b>, très bientôt.'));
-      else if (q.next_at) host.appendChild(el('div', 'c127d-note', 'Prochaine lecture détaillée possible le ' + esc(new Date(q.next_at).toLocaleString('fr-FR', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })) + '. Les lignes changent lentement : une lecture par mois suffit pour suivre leur évolution.'));
+      if (q.next_at) host.appendChild(el('div', 'c127d-note', (q.plus ? 'Prochaine lecture détaillée possible le ' : 'Prochain aperçu possible le ') + esc(new Date(q.next_at).toLocaleString('fr-FR', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })) + '. Les lignes changent lentement : une lecture par mois suffit pour suivre leur évolution.' + (q.plus ? '' : ' <a href="' + esc(q.unlock_url || '/application/') + '">Avec Cercle Premium</a>, Terra lit ta main chaque jour.')));
       else host.appendChild(form(q));
       view = el('div', 'c127d-view');
       host.appendChild(view);
       var tl = renderTimeline(items);
       if (tl) host.appendChild(tl);
-      var blocked = (!q.plus && q.free_left < 1) || !!q.next_at;
+      var blocked = !!q.next_at;
       if (justDone) show(justDone); else if (items[0]) {
         if (blocked) view.appendChild(el('p', 'c127d-note c127d-old', 'Ce n’est pas une nouvelle lecture : voici ta dernière lecture détaillée, du ' + esc(fmt(items[0].at)) + '. Une nouvelle photo ne sera lue qu’à la prochaine lecture possible.'));
         view.appendChild(renderReading(items[0]));
@@ -254,7 +283,7 @@
     root.parentNode.insertBefore(host, root);
     if (inApp) { intro('La lecture détaillée de ta main arrive très bientôt dans l’application. Tu peux déjà la faire sur <b>lecercle127.com</b>, connecté·e à ton compte.'); return; }
     if (!CFG.loggedIn) {
-      intro('<a class="c127d-btn" href="' + esc(CFG.login) + '">Me connecter pour ma lecture</a> <span class="c127d-muted">La première lecture détaillée est offerte. Ton compte garde l’évolution de ta main.</span>');
+      intro('<a class="c127d-btn" href="' + esc(CFG.login) + '">Me connecter pour ma lecture</a> <span class="c127d-muted">Ton aperçu est offert. Ton compte garde l’évolution de ta main.</span>');
       return;
     }
     load();

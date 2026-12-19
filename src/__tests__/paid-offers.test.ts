@@ -114,6 +114,7 @@ describe('accès aux destinations payantes', () => {
     'https://buy.stripe.com/x',
     'https://checkout.stripe.com/pay/x',
     'https://www.onirologue.shop/x',
+    'https://pay.rev.cat/abc/wp-42',
   ])('bloque %s, y compris les cadres de paiement', (url) => {
     expect(decideNavigation(url)).toBe('block');
     expect(decideRequest({ url, isTopFrame: false, navigationType: 'other' })).toBe('block');
