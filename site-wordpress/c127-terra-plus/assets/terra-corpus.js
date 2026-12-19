@@ -93,9 +93,9 @@
         theme: 'direction',
         name: 'la ligne de destinée',
         length: {
-          courte: 'Ta ligne de destinée est brève : Terra y lit une direction qui se construit par étapes, au fil de tes propres choix.',
-          moyenne: 'Ta ligne de destinée monte à mi-paume : une direction qui se précise à mesure que tu avances.',
-          longue: 'Ta ligne de destinée remonte loin vers le majeur : on y lit un fil conducteur, une vocation qui t’accompagne depuis longtemps.'
+          courte: 'Ta ligne dite « de destinée » est courte. Dans la tradition, elle parle d’une direction qui se construit par étapes, au fil de tes choix.',
+          moyenne: 'Ta ligne dite « de destinée » monte à mi-paume. Dans la tradition, elle évoque une direction qui se précise à mesure qu’on avance.',
+          longue: 'Ta ligne dite « de destinée » remonte loin vers le majeur. Dans la tradition, elle se lit comme une tendance à revenir vers ce qui compte pour toi. C’est une piste à regarder, pas une prédiction.'
         },
         aspect: {
           fine: 'Discrète, elle rappelle que ton chemin n’a pas besoin d’être spectaculaire pour être le tien.',
@@ -205,13 +205,13 @@
 
     /* Pour relier la lecture à l'aujourd'hui, sans prédire. */
     invitations: {
-      liens: ['Aujourd’hui, ta main t’invite à regarder tes liens avec douceur et précision.', 'Ce jour est propice pour honorer un lien, ou pour lui redonner une forme plus juste.'],
-      clarte: ['Aujourd’hui, ta main t’invite à trier : garder ce qui éclaire, laisser ce qui encombre.', 'Ce jour est fait pour une seule décision claire plutôt que pour dix pistes ouvertes.'],
-      energie: ['Aujourd’hui, ta main t’invite à écouter ton rythme avant celui des autres.', 'Ce jour demande de doser ton énergie : donner, puis te reposer, vraiment.'],
-      direction: ['Aujourd’hui, ta main t’invite à faire un pas, même petit, dans ta propre direction.', 'Ce jour est bon pour regarder où tu vas, sans te presser d’y être.'],
-      ancrage: ['Aujourd’hui, ta main t’invite à revenir au sol : ce qui est simple, ce qui est là.', 'Ce jour demande de la patience : laisse le temps faire une part du travail.'],
-      elan: ['Aujourd’hui, ta main t’invite à laisser de la place à ce qui te met en joie.', 'Ce jour est fait pour créer quelque chose, même minuscule, juste pour toi.'],
-      ecoute: ['Aujourd’hui, ta main t’invite à baisser le bruit pour entendre ton intuition.', 'Ce jour demande moins de réponses et plus d’écoute.']
+      liens: ['Aujourd’hui, ta main suggère de regarder tes liens avec douceur et précision.', 'Ce jour est propice pour honorer un lien, ou pour lui redonner une forme plus juste.'],
+      clarte: ['Aujourd’hui, ta main propose de trier : garder ce qui éclaire, laisser ce qui encombre.', 'Ce jour est fait pour une seule décision claire plutôt que pour dix pistes ouvertes.'],
+      energie: ['Aujourd’hui, ta main suggère d’écouter ton rythme avant celui des autres.', 'Ce jour demande de doser ton énergie : donner, puis te reposer, vraiment.'],
+      direction: ['Aujourd’hui, ta main propose de faire un pas, même petit, dans ta propre direction.', 'Ce jour est bon pour regarder où tu vas, sans te presser d’y être.'],
+      ancrage: ['Aujourd’hui, ta main suggère de revenir au sol : ce qui est simple, ce qui est là.', 'Ce jour demande de la patience : laisse le temps faire une part du travail.'],
+      elan: ['Aujourd’hui, ta main propose de laisser de la place à ce qui te met en joie.', 'Ce jour est fait pour créer quelque chose, même minuscule, juste pour toi.'],
+      ecoute: ['Aujourd’hui, ta main suggère de baisser le bruit pour entendre ton intuition.', 'Ce jour demande moins de réponses et plus d’écoute.']
     }
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = C;

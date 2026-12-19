@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Le Cercle 127 — Lecture du jour d'Oni
  * Description: Une lecture de rêve immédiate par jour et par compte, sur le Grimoire du site comme dans l'application (même scénario Make, même quota, relue après coup). Le site vérifie le compte et le rêve pour Make (REST c127-oni/v1/reve), sans jamais confier de mot de passe ni de jeton de session au navigateur ; garde-fou de détresse (3114 / 112).
- * Version: 1.2.0
+ * Version: 1.3.0
  * Author: Le Cercle 127
  */
 if (!defined('ABSPATH')) { exit; }
@@ -11,24 +11,6 @@ const C127OD_HOOK = 'https://hook.eu2.make.com/epuxbt8jq6of4mux15crbkph88rcb59j'
 // Scénario Make « Perle d'Oni (achat app, relue avant envoi) ».
 const C127OD_PERLE_HOOK = 'https://hook.eu2.make.com/o75o668f39prrtnqai9ckk0kt3v2kuai';
 const C127OD_PERLE_PRODUCTS = ['perle_oni', 'perle_oni_bienvenue'];
-// Abonnements Cercle Premium (mêmes identifiants sur l'App Store, Google Play et RevenueCat).
-const C127OD_PREMIUM_PRODUCTS = ['premium_mensuel', 'premium_annuel'];
-const C127OD_PREMIUM_META = 'c127_premium';
-
-/** Échéance de l'abonnement d'un compte, mise à jour par RevenueCat (achat, renouvellement, fin). */
-function c127od_save_premium(int $uid, string $product, string $type, int $expires_ms): void {
-    $now = (int) round(microtime(true) * 1000);
-    if ($type === 'EXPIRATION') { $expires_ms = min($expires_ms ?: $now, $now); }
-    if (!in_array($type, ['INITIAL_PURCHASE', 'RENEWAL', 'PRODUCT_CHANGE', 'UNCANCELLATION', 'CANCELLATION', 'EXPIRATION', 'BILLING_ISSUE'], true)) { return; }
-    if ($expires_ms <= 0) { return; }
-    update_user_meta($uid, C127OD_PREMIUM_META, ['product' => $product, 'expires_ms' => $expires_ms, 'event' => $type, 'at' => gmdate('c')]);
-}
-
-/** Le compte a-t-il un abonnement Premium en cours ? (pour les contrôles côté site à venir) */
-function c127od_is_premium(int $uid): bool {
-    $p = get_user_meta($uid, C127OD_PREMIUM_META, true);
-    return is_array($p) && (int) ($p['expires_ms'] ?? 0) > (int) round(microtime(true) * 1000);
-}
 
 function c127od_on() { return is_page('grimoire') && is_user_logged_in(); }
 
@@ -89,6 +71,7 @@ add_action('rest_api_init', function () {
                     'dream_date' => (string) ($d['dream_date'] ?? ''),
                     'symbols' => is_array($d['symbols'] ?? null) ? implode(', ', array_map('strval', $d['symbols'])) : (string) ($d['symbols'] ?? ''),
                     'has_reading' => !empty($d['interpretation']),
+                    'premium' => function_exists('c127_is_premium') && c127_is_premium($uid),
                 ]);
             }
             return new WP_Error('c127od_notfound', 'Rêve introuvable.', ['status' => 404]);
@@ -259,12 +242,8 @@ add_action('rest_api_init', function () {
             $tx = (string) ($e['transaction_id'] ?? ($e['original_transaction_id'] ?? ''));
             $uid = preg_match('/^wp-(\d+)$/', (string) ($e['app_user_id'] ?? ''), $m) ? absint($m[1]) : 0;
             if ($type === 'TEST') { return rest_ensure_response(['ok' => true, 'test' => true]); }
-            // Cercle Premium (abonnements) : on retient l'échéance, sans rien d'autre.
-            $base = explode(':', $product)[0];
-            if ($uid && in_array($base, C127OD_PREMIUM_PRODUCTS, true)) {
-                c127od_save_premium($uid, $base, $type, (int) ($e['expiration_at_ms'] ?? 0));
-                return rest_ensure_response(['ok' => true]);
-            }
+            // Les autres extensions (Cercle Premium) reçoivent aussi chaque événement.
+            do_action('c127_rc_event', $e, $uid);
             if (!$uid || $tx === '' || !in_array($product, C127OD_PERLE_PRODUCTS, true)) { return rest_ensure_response(['ok' => true, 'ignored' => true]); }
             $v = c127od_verified();
             if ($type === 'NON_RENEWING_PURCHASE') {

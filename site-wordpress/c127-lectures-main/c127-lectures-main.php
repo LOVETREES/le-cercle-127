@@ -1,7 +1,7 @@
 <?php
 /**
  * Plugin Name: Cercle 127 - Lectures de la main (compte)
- * Description: Sauvegarde dans le compte de la personne les lectures de la main faites avec Terra, et propose la lecture détaillée de la main sur photo (analyse par Terra, photo jamais conservée, première lecture offerte) avec son évolution dans le temps. Authentification identique à l'application (jeton Bearer vérifié par /cercle127/v1/me). Désactiver l'extension n'efface aucune donnée.
+ * Description: Sauvegarde dans le compte de la personne les lectures de la main faites avec Terra, et propose la lecture détaillée de la main sur photo (analyse par Terra, photo jamais conservée ; aperçu offert, lecture complète avec Cercle Premium) avec son évolution dans le temps. Authentification identique à l'application (jeton Bearer vérifié par /cercle127/v1/me). Désactiver l'extension n'efface aucune donnée.
  * Version: 1.3.0
  * Author: Le Cercle 127
  * License: GPL-2.0-or-later
@@ -187,10 +187,9 @@ function c127_palm_detailed_items( $user_id ) {
  * ancien drapeau Le Cercle 127+, ou administrateur. Sinon Terra ne remet qu'un aperçu.
  */
 function c127_palm_is_plus( $user_id ) {
-	$plus = '1' === (string) get_user_meta( $user_id, 'c127_plus', true ) || user_can( $user_id, 'manage_options' );
-	if ( ! $plus && function_exists( 'c127od_is_premium' ) ) {
-		$plus = c127od_is_premium( (int) $user_id );
-	}
+	// Extension « Cercle 127 — Premium » : droit tenu à jour par RevenueCat, plus les accès donnés à la main.
+	$plus = function_exists( 'c127_is_premium' ) ? c127_is_premium( (int) $user_id ) : '1' === (string) get_user_meta( $user_id, 'c127_plus', true );
+	$plus = $plus || user_can( $user_id, 'manage_options' );
 	return (bool) apply_filters( 'c127_palm_is_plus', $plus, (int) $user_id );
 }
 
