@@ -80,7 +80,9 @@ async function sync() {
       const item = await ensure('products', products,
         { app_id: app.id, store_identifier: identifier, type }, app.type + ' ' + identifier);
       if (!item) continue;
-      assert(item.type === type && item.state === 'active' && item.app_id === app.id &&
+      const playConsumable = i === 1 && type === 'consumable' &&
+        item.type === 'one_time' && item.one_time?.is_consumable === true;
+      assert((item.type === type || playConsumable) && item.state === 'active' && item.app_id === app.id &&
         item.store_identifier === identifier, 'Vérifier produit ' + identifier);
       if (n < 2) pairs[n].push(item);
     }
