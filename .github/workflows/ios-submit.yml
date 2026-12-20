@@ -32,6 +32,11 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+          cache: npm
+
+      # eas submit lit app.json et ses plugins (expo-router…) : il faut les modules du projet.
+      - name: Dépendances
+        run: npm ci
 
       - name: Envoyer à App Store Connect (TestFlight)
         run: |
