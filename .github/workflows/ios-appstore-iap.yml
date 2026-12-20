@@ -21,9 +21,11 @@ jobs:
     steps:
       - name: Vérifier les secrets
         run: |
+          ok=1
           for v in ASC_KEY_ID ASC_ISSUER_ID ASC_PRIVATE_KEY; do
-            [ -n "${!v}" ] || { echo "::error::Secret $v absent."; exit 1; }
+            VAL="${!v}"; if [ -n "$VAL" ]; then echo "$v : présent (longueur ${#VAL})"; else echo "::error::Secret $v absent."; ok=0; fi
           done
+          [ $ok = 1 ]
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
