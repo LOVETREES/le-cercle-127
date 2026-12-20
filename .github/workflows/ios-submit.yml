@@ -15,6 +15,9 @@ jobs:
     timeout-minutes: 30
     env:
       EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+      ASC_PRIVATE_KEY: ${{ secrets.ASC_PRIVATE_KEY }}
     steps:
       - uses: actions/checkout@v4
 
@@ -33,4 +36,10 @@ jobs:
       - name: Envoyer à App Store Connect (TestFlight)
         run: |
           test -s ipa/LeCercle127.ipa
+          # Clé App Store Connect des secrets GitHub (sinon, celle enregistrée chez EAS).
+          if [ -n "$ASC_PRIVATE_KEY" ] && [ -n "$ASC_KEY_ID" ] && [ -n "$ASC_ISSUER_ID" ]; then
+            umask 077; printf '%s\n' "$ASC_PRIVATE_KEY" > "$RUNNER_TEMP/asc.p8"
+            export EXPO_ASC_API_KEY_PATH="$RUNNER_TEMP/asc.p8" EXPO_ASC_KEY_ID="$ASC_KEY_ID" EXPO_ASC_ISSUER_ID="$ASC_ISSUER_ID"
+            echo "Clé App Store Connect : $ASC_KEY_ID (secrets GitHub)"
+          fi
           npx --yes eas-cli@latest submit --platform ios --profile production --path ipa/LeCercle127.ipa --non-interactive
