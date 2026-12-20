@@ -20,7 +20,7 @@ const UP = `https://androidpublisher.googleapis.com/upload/androidpublisher/v3/a
   console.log('Modification ouverte');
   const bundle = await j(await fetch(`${UP}/edits/${edit.id}/bundles?uploadType=media`, { method: 'POST', headers: { ...H, 'Content-Type': 'application/octet-stream' }, body: fs.readFileSync(aab) }), 'import du .aab');
   console.log('Fichier importé, versionCode', bundle.versionCode);
-  await j(await fetch(`${API}/edits/${edit.id}/tracks/alpha`, { method: 'PUT', headers: { ...H, 'Content-Type': 'application/json' }, body: JSON.stringify({ track: 'alpha', releases: [{ name, versionCodes: [String(bundle.versionCode)], status: 'draft', releaseNotes: [{ language: 'fr-FR', text: 'Nouvel accueil : la carte du Cercle d’Astria et un curseur d’émotion avec Naïa. Terra écrit désormais une lecture de la main propre à chaque main. L’app te tutoie, comme les Sœurs.' }] }] }) }), 'test fermé');
+  await j(await fetch(`${API}/edits/${edit.id}/tracks/alpha`, { method: 'PUT', headers: { ...H, 'Content-Type': 'application/json' }, body: JSON.stringify({ track: 'alpha', releases: [{ name, versionCodes: [String(bundle.versionCode)], status: 'draft', releaseNotes: [{ language: 'fr-FR', text: 'Cercle Premium arrive : abonnement mensuel ou annuel (7 jours offerts) pour des lectures d’Oni illimitées, Terra et les Sœurs. Trois lectures d’Oni restent offertes. Nouveau : la Perle d’Oni, une lecture approfondie relue par une personne du Cercle.' }] }] }) }), 'test fermé');
   console.log('Version placée dans le test fermé (brouillon)');
   await j(await fetch(`${API}/edits/${edit.id}:commit`, { method: 'POST', headers: H }), 'validation');
   console.log('TERMINÉ : la version', name, 'attend dans Tests fermés → « Envoyer pour examen ».');
