@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       track:
-        description: 'Canal (internal, alpha, beta)'
+        description: 'Canal (internal, alpha, beta, production)'
         default: 'alpha'
       code:
         description: 'Numéro de version Android du .aab'
@@ -17,6 +17,9 @@ on:
       status:
         description: 'draft (brouillon) ou completed (publier / envoyer à l’examen)'
         default: 'draft'
+      fraction:
+        description: 'Part des utilisateurs pour un déploiement progressif (ex. 0.2) ; vide = 100 %'
+        default: ''
   push:
 
 jobs:
@@ -34,4 +37,4 @@ jobs:
       - name: Placer la version
         env:
           GSA: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_JSON }}
-        run: node scripts/play-track.js "${{ inputs.track || 'alpha' }}" "${{ inputs.code || '23' }}" "${{ inputs.name || '1.0.6' }}" "${{ inputs.status || 'completed' }}"
+        run: node scripts/play-track.js "${{ inputs.track || 'alpha' }}" "${{ inputs.code || '23' }}" "${{ inputs.name || '1.0.6' }}" "${{ inputs.status || 'completed' }}" "${{ inputs.fraction }}"
