@@ -27,6 +27,7 @@ import { ICON, iconKey, SymbolIcon } from '../../components/SymbolIcon';
 import { NouveauChapitre } from '../../components/NouveauChapitre';
 import { archetypalEchoes } from '../../lib/echos';
 import { EchoGrimoire } from '../../components/EchoGrimoire';
+import { LIVRE_TABS, LivreFoot, LivreGrimoire, LivreTabs, useLivrePlus, type LivreTab } from '../../components/LivreGrimoire';
 
 /* ---------- Petits outils ---------- */
 const VIOLET = '#7a68c9';
@@ -186,11 +187,21 @@ export default function Grimoire() {
   const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
   const recurrenceY = useRef<number | null>(null);
   const scrollToRecurrences = useRef(false);
-  const { user, dreams, syncing, lastError, refresh, isDemo } = useSession();
+  const { user, token, dreams, syncing, lastError, refresh, isDemo } = useSession();
+  const plus = useLivrePlus();
+  const [livre, setLivre] = useState<LivreTab>('jour');
+  const tabsY = useRef<number | null>(null);
+  const openLivre = useCallback((next: LivreTab) => {
+    setLivre(next);
+    if (tabsY.current !== null) scrollRef.current?.scrollTo({ y: Math.max(0, tabsY.current - 8), animated: true });
+  }, []);
   const [extra, setExtra] = useState<Extra>(EMPTY);
   const [tab, setTab] = useState<'sym' | 'emo'>('sym');
   const [query, setQuery] = useState('');
   useFocusEffect(useCallback(() => {
+    const asked = LIVRE_TABS.find((x) => x.key === section && x.key !== 'recurrences');
+    if (asked) { setLivre(asked.key); router.setParams({ section: undefined }); }
+    if (section === 'recurrences') setLivre('jour');
     scrollToRecurrences.current = section === 'recurrences';
     if (scrollToRecurrences.current && recurrenceY.current !== null) {
       scrollToRecurrences.current = false;
@@ -309,6 +320,19 @@ export default function Grimoire() {
         )}
 
         {lastError && <Notice tone="error" text={lastError} />}
+
+        {/* Le livre de mes nuits : les mêmes onglets que le Grimoire du site */}
+        {user ? (
+          <View onLayout={(e) => { tabsY.current = e.nativeEvent.layout.y; }}>
+            <LivreTabs tab={livre} onChange={openLivre} plus={plus} />
+          </View>
+        ) : null}
+        {user && livre !== 'jour' ? (
+          <>
+            <LivreGrimoire tab={livre} onTab={openLivre} dreams={dreams} token={isDemo ? null : token} plus={plus} />
+            <LivreFoot />
+          </>
+        ) : (<>
 
         {/* Chiffres */}
         <View style={st.stats}>
@@ -558,6 +582,7 @@ export default function Grimoire() {
         </Text>
 
         {user && <OutlineButton label={t('Mon compte · {v0}', { v0: user.name })} onPress={() => router.push('/compte')} />}
+        </>)}
       </ScrollView>
     </SafeAreaView>
   );

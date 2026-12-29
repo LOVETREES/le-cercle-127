@@ -12,7 +12,7 @@ import { colors, fonts, radius, space } from '../lib/theme';
 
 const EULA = 'https://www.apple.com/legal/internet-services/itunes/dev/stdeula/';
 const CGU = 'https://lecercle127.com/conditions-generales-de-vente/';
-const REASONS = ['oni', 'terra', 'soeurs', 'menu'] as const;
+const REASONS = ['oni', 'terra', 'soeurs', 'grimoire', 'menu'] as const;
 type Reason = (typeof REASONS)[number];
 
 const BENEFITS = [
@@ -61,7 +61,8 @@ export default function Premium() {
     p.message === 'thanks' ? t('Bienvenue dans le Cercle Premium.') : null;
   const intro = reason === 'oni' ? t('Tes {n} lectures offertes ont été utilisées.', { n: 3 }) :
     reason === 'terra' ? t('La lecture de la main fait partie du Cercle Premium.') :
-    reason === 'soeurs' ? t('Parler aux Sœurs fait partie du Cercle Premium.') : null;
+    reason === 'soeurs' ? t('Parler aux Sœurs fait partie du Cercle Premium.') :
+    reason === 'grimoire' ? t('Le livre complet de ton Grimoire fait partie du Cercle Premium.') : null;
   const store = Platform.OS === 'ios' ? t('ton compte Apple') : t('Google Play');
 
   return (

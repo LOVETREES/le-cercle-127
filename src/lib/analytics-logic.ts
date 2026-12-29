@@ -14,7 +14,7 @@ export type Events = {
   'ritual.completed': { ritual_type: 'emotion_checkin' | 'palm_reading' | 'oracle_draw' };
   'reminder.updated': { is_enabled: boolean };
   'account.connected': Record<string, never>;
-  'paywall.viewed': { reason: 'first_launch' | 'trial_expired' | 'unknown' | 'oni' | 'terra' | 'soeurs' | 'menu' };
+  'paywall.viewed': { reason: 'first_launch' | 'trial_expired' | 'unknown' | 'oni' | 'terra' | 'soeurs' | 'grimoire' | 'menu' };
   'premium.subscribed': { plan: 'premium_mensuel' | 'premium_annuel'; trial: boolean };
   'premium.active': Record<string, never>;
   'trial.started': Record<string, never>;
