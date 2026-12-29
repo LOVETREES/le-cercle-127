@@ -81,7 +81,8 @@
     '<path d="M54 236h112M44 244h132M34 252h152" stroke="#d8b66b" stroke-opacity=".5"/>' +
     [[22, 40], [196, 60], [180, 20], [40, 90], [205, 140], [14, 160]].map(function (p) { return '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="1.4" fill="#f3dca0"/>'; }).join('') + '</svg>';
 
-  function render(dreams, memories) {
+  function render(dreams, memories, target, inBook) {
+    target = target || host;
     var all = dreams.slice().sort(function (a, b) { return (b.date || 0) - (a.date || 0); });
     // Symboles et émotions qui reviennent
     var sc = {}, ec = {};
@@ -96,7 +97,7 @@
     var R = read('c127_rituel', {}), first = (C.name || '').split(' ')[0];
 
     var h = '';
-    h += '<header class="c127g-hero"><div><p class="c127g-hello">' + (first ? 'Bienvenue, ' + esc(first) + ', dans ton' : 'Bienvenue dans ton') + '</p>' +
+    if (!inBook) h += '<header class="c127g-hero"><div><p class="c127g-hello">' + (first ? 'Bienvenue, ' + esc(first) + ', dans ton' : 'Bienvenue dans ton') + '</p>' +
       '<h1 class="c127g-title">Grimoire</h1><p class="c127g-sub">Ton espace intime de rêves et de sens.</p></div>' + ARCH + '</header>';
     var stat = function (n, l) { return '<div class="c127g-stat"><b>' + n + '</b><span>' + l + '</span></div>'; };
     h += '<section class="c127g-stats" aria-label="Ton Grimoire en chiffres">' +
@@ -168,13 +169,13 @@
 
     h += '<a class="c127g-cta" href="' + esc((C.links || {}).oni || '/lecture-de-reve/') + '"><span>Confier un nouveau rêve à Oni</span><small>La Perle d’Oni · lecture approfondie</small></a>';
     h += '<p class="c127g-foot">Sauvegarde automatique · Tes rêves restent privés · Tu gardes le contrôle' + (R.streak > 1 ? ' · ✦ ' + R.streak + ' jours de rituel' : '') + '</p>';
-    host.innerHTML = h;
+    target.innerHTML = h;
 
-    host.addEventListener('click', function (e) {
+    target.addEventListener('click', function (e) {
       var tab = e.target.closest('[data-tab]');
       if (tab) {
-        Array.prototype.forEach.call(host.querySelectorAll('[data-tab]'), function (b) { b.setAttribute('aria-selected', b === tab ? 'true' : 'false'); });
-        Array.prototype.forEach.call(host.querySelectorAll('[data-panel]'), function (p) { p.hidden = p.getAttribute('data-panel') !== tab.getAttribute('data-tab'); });
+        Array.prototype.forEach.call(target.querySelectorAll('[data-tab]'), function (b) { b.setAttribute('aria-selected', b === tab ? 'true' : 'false'); });
+        Array.prototype.forEach.call(target.querySelectorAll('[data-panel]'), function (p) { p.hidden = p.getAttribute('data-panel') !== tab.getAttribute('data-tab'); });
       }
       if (e.target.closest('[data-c127g="map"]')) {
         var m = document.getElementById('c127-map'); if (m) { m.classList.add('is-shown'); m.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
@@ -191,7 +192,7 @@
     var sy = Array.isArray(d.symbols) ? d.symbols : String(d.symbols || '').split(',');
     var text = d.content || d.dream_content || d.story || d.excerpt || d.text || '';
     text = String(text).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
-    return { title: t, date: parseDate(d.dream_date || d.date), emotion: d.emotion || '', symbols: sy.map(function (s) { return String(s).trim(); }).filter(Boolean), text: text };
+    return { id: d.id, reading: d.interpretation || d.oni_reading || d.reading || '', intensity: d.intensity ? String(d.intensity) : '', title: t, date: parseDate(d.dream_date || d.date), emotion: d.emotion || '', symbols: sy.map(function (s) { return String(s).trim(); }).filter(Boolean), text: text };
   }
   document.body.classList.add('c127g-ready');
   // Le tableau de bord remplace la présentation « Mon Grimoire » (pour les visiteurs) et l'ancienne carte (gardée derrière « Voir le détail »).
@@ -200,8 +201,16 @@
   });
   Promise.all([
     get(C.dreams).then(function (l) { return (Array.isArray(l) ? l : (l && l.dreams) || []).map(parseDream); }),
-    get(C.memories).then(function (m) { return (m && m.kept) || []; }, function () { return []; })
-  ]).then(function (r) { render(r[0], r[1]); }, function () {
+    get(C.memories).then(function (m) { return (m && m.kept) || []; }, function () { return []; }),
+    C.perle ? get(C.perle).then(function (p) { return (p && p.perles) || []; }, function () { return []; }) : Promise.resolve([])
+  ]).then(function (r) {
+    if (typeof window.C127Livre !== 'function') return render(r[0], r[1]);
+    host.classList.add('c127g--livre');
+    window.C127Livre(host, { dreams: r[0], memories: r[1], perles: r[2] }, {
+      esc: esc, norm: norm, fmt: fmt, emo: emo, parseDate: parseDate,
+      renderDay: function (el) { render(r[0], r[1], el, true); }
+    });
+  }, function () {
     host.innerHTML = '<p class="c127g-empty">Je n’arrive pas à ouvrir ton Grimoire. Recharge la page ; si ça continue, reconnecte-toi.</p>';
   });
 })();

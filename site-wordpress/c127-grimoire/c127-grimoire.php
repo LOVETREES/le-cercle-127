@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Le Cercle 127 — Grimoire
  * Description: Le tableau de bord du Grimoire : rêves, symboles et émotions qui reviennent, carte des portes (les 7 Sœurs), rêves récents, suivi émotionnel. Construit avec les vraies données de la personne connectée ; le reste de la page (dictée, labyrinthe…) est conservé.
- * Version: 1.0.4
+ * Version: 1.1.0
  * Author: Le Cercle 127
  */
 if (!defined('ABSPATH')) { exit; }
@@ -16,10 +16,16 @@ add_action('wp_enqueue_scripts', function () {
     wp_enqueue_style('c127g', $base . 'grimoire.css', [], (string) filemtime($dir . 'grimoire.css'));
     if (!is_user_logged_in()) { return; }
     $u = wp_get_current_user();
-    wp_enqueue_script('c127g', $base . 'grimoire.js', [], (string) filemtime($dir . 'grimoire.js'), true);
+    wp_enqueue_style('c127g-livre', $base . 'grimoire-livre.css', ['c127g'], (string) filemtime($dir . 'grimoire-livre.css'));
+    wp_enqueue_script('c127g-livre', $base . 'grimoire-livre.js', [], (string) filemtime($dir . 'grimoire-livre.js'), true);
+    wp_enqueue_script('c127g', $base . 'grimoire.js', ['c127g-livre'], (string) filemtime($dir . 'grimoire.js'), true);
     wp_localize_script('c127g', 'C127Grim', [
         'dreams' => esc_url_raw(rest_url('cercle127/v1/dreams')),
         'memories' => esc_url_raw(rest_url('c127-f127/v1/memories')),
+        'perle' => esc_url_raw(rest_url('c127-oni/v1/perle')),
+        // Accès Cercle Premium (même contrôle que Terra) : ouvre Constellation, échos, récurrences et comparaison.
+        'plus' => $u && function_exists('c127_is_premium') ? c127_is_premium((int) $u->ID) : ($u && function_exists('user_can') && user_can($u, 'manage_options')),
+        'unlock' => $u && function_exists('c127_palm_unlock_url') ? c127_palm_unlock_url((int) $u->ID) : home_url('/application/'),
         'nonce' => wp_create_nonce('wp_rest'),
         'img' => esc_url_raw(plugin_dir_url(__FILE__) . 'soeurs/'),
         'name' => $u && $u->display_name ? $u->display_name : '',
@@ -27,6 +33,7 @@ add_action('wp_enqueue_scripts', function () {
             'oni' => home_url('/lecture-de-reve/'),
             'carnet' => home_url('/carnet-vocal/'),
             'symboles' => home_url('/symboles/'),
+            'terra' => home_url('/terra-gardienne-de-lancrage/'),
         ],
         'sisters' => [
             ['oni', 'Oni', 'I', home_url('/oni-gardienne-des-reves/')],
