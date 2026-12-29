@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Le Cercle 127 — Grimoire
  * Description: Le tableau de bord du Grimoire : rêves, symboles et émotions qui reviennent, carte des portes (les 7 Sœurs), rêves récents, suivi émotionnel. Construit avec les vraies données de la personne connectée ; le reste de la page (dictée, labyrinthe…) est conservé.
- * Version: 1.0.3
+ * Version: 1.0.4
  * Author: Le Cercle 127
  */
 if (!defined('ABSPATH')) { exit; }
@@ -205,3 +205,30 @@ function c127g_guard_surface_fallback() {
     add_filter('the_content', 'c127g_surface_fallback', $priority);
 }
 add_action('wp', 'c127g_guard_surface_fallback', 20);
+
+
+/**
+ * Cohérence visuelle de l'entrée visiteur (habillage « grimoire ») : bouton Google intégré à la page de parchemin,
+ * séparateur « ou », lien « Mot de passe oublié » remis dans le livre, doublons de « Créer un compte » retirés.
+ * Imprimé en pied de page pour passer après l'habillage déjà présent dans l'en-tête. Apparence seule.
+ */
+add_action('wp_footer', function () {
+    if (!is_page('grimoire') || is_user_logged_in()) { return; }
+    ?>
+<style id="c127g-coherence">
+#c127g-entry .googlesitekit-sign-in-with-google__frontend-output-button{display:flex!important;flex-direction:column;align-items:center;width:100%!important;max-width:none!important;box-sizing:border-box;margin:20px 0 18px!important;min-height:44px}
+#c127g-entry .googlesitekit-sign-in-with-google__frontend-output-button>div{display:flex;justify-content:center;width:100%}
+#c127g-entry .googlesitekit-sign-in-with-google__frontend-output-button::after{content:"ou avec votre adresse e-mail";display:flex;align-items:center;gap:12px;width:100%;margin-top:18px;color:#7a5530;font:italic 500 18px/1.3 "Cormorant Garamond",Georgia,serif;white-space:nowrap}
+#c127g-entry .googlesitekit-sign-in-with-google__frontend-output-button::after{background:linear-gradient(rgb(58 40 23 / .28),rgb(58 40 23 / .28)) left center/calc(50% - 112px) 1px no-repeat,linear-gradient(rgb(58 40 23 / .28),rgb(58 40 23 / .28)) right center/calc(50% - 112px) 1px no-repeat;justify-content:center}
+#c127g-entry .googlesitekit-sign-in-with-google__frontend-output-button iframe{border-radius:6px;box-shadow:0 0 0 1px rgb(58 40 23 / .25),0 3px 10px rgb(58 40 23 / .12)}
+#c127g-entry #c127g-loginform label{font-weight:500!important;color:#5b4530!important}
+#c127g-entry .c127g-entry__login{position:relative}
+#c127g-entry .core127-login{padding-bottom:86px!important}
+#c127g-entry .core127-login .c127g-entry__alt{opacity:1!important;margin-top:16px!important}
+#c127g-entry .c127g-entry__help{position:absolute!important;left:0;right:0;bottom:30px!important;top:auto!important;margin:0!important;text-align:center}
+#c127g-entry .c127g-entry__help a,#c127g-entry .core127-login .c127g-entry__alt a{color:#7d2f2a!important;font:italic 500 18px/1.4 "Cormorant Garamond",Georgia,serif!important;text-decoration:underline;text-decoration-color:rgb(125 47 42 / .35);text-underline-offset:4px}
+@media (min-width:900px){#c127g-entry .c127g-entry__link{display:none!important}}
+body.c127g-guest .c127-app__account{display:none!important}
+</style>
+<?php
+}, 99);
